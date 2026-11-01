@@ -1,0 +1,9 @@
+{
+  // Worker + shared + test Worker. Client có tsconfig riêng ở src/client (lib DOM, JSX Preact).
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/vitest-plugin/types"]
+  },
+  "include": ["worker-configuration.d.ts", "src/worker", "src/shared", "test/worker", "test/shared"]
+}

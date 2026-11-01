@@ -3,6 +3,40 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint . && tsc -p tsconfig.json && tsc -p src/client/tsconfig.json",
+    "format": "prettier --write .",
+    "types": "wrangler types",
+    "deploy:dev": "cross-env CLOUDFLARE_ENV=dev vite build && wrangler deploy",
+    "deploy:prod": "cross-env CLOUDFLARE_ENV=prod vite build && wrangler deploy",
     "progress": "node scripts/progress.mjs"
+  },
+  "dependencies": {
+    "hono": "4.13.16",
+    "jose": "6.2.14",
+    "preact": "11.1.1",
+    "preact-iso": "2.12.2"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.66.0",
+    "@cloudflare/vitest-plugin": "1.4.11",
+    "@eslint/js": "10.0.1",
+    "@preact/preset-vite": "2.10.6",
+    "cross-env": "10.1.0",
+    "eslint": "10.14.0",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "vite": "8.3.5",
+    "vitest": "5.0.5",
+    "wrangler": "4.156.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261023.1": true
   }
 }

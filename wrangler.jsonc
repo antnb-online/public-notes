@@ -1,0 +1,26 @@
+// 1 Worker phục vụ cả SPA (Static Assets) lẫn /api/* — xem tasks/log.md D01.
+// D1 (DB) thêm ở T04, R2 (IMAGES) ở T05, cron ở T06.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tuong-giay-note",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-10-23",
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "workers_dev": true,
+  "preview_urls": false,
+  "env": {
+    "dev": {
+      "name": "tuong-giay-note-dev",
+      "workers_dev": true,
+      "preview_urls": false,
+    },
+    "prod": {
+      "name": "tuong-giay-note",
+      "workers_dev": true,
+      "preview_urls": false,
+    },
+  },
+}

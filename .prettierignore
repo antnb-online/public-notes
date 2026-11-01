@@ -1,0 +1,7 @@
+docs/
+tasks/
+*.md
+package-lock.json
+worker-configuration.d.ts
+.wrangler/
+dist/
