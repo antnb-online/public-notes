@@ -12,3 +12,10 @@ playwright-report/
 # Danh sách từ cấm thật không commit; chỉ commit file mẫu
 seed/banned-words.txt
 seed/*.real.txt
+
+# Tài liệu, kế hoạch và công cụ riêng: chỉ giữ trên máy, không push (D11)
+docs/
+tasks/
+CLAUDE.md
+.claude/
+scripts/progress.mjs
