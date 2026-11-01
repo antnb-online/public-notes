@@ -1,0 +1,8 @@
+{
+  "name": "tuong-giay-note",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "progress": "node scripts/progress.mjs"
+  }
+}

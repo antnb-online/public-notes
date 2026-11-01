@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+coverage/
+test-results/
+playwright-report/
+.claude/settings.local.json
+# Danh sách từ cấm thật không commit; chỉ commit file mẫu
+seed/banned-words.txt
+seed/*.real.txt
