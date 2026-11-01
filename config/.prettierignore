@@ -1,0 +1,4 @@
+# Thư mục build, docs/, tasks/ đã có trong .gitignore (lệnh format đọc cả hai file).
+*.md
+package-lock.json
+**/worker-configuration.d.ts

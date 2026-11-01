@@ -2,8 +2,9 @@ import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
+// Chạy bằng `eslint -c config/eslint.config.js` từ gốc dự án; mẫu đường dẫn tính từ gốc.
 export default defineConfig(
-  { ignores: ['dist/', '.wrangler/', 'node_modules/', 'worker-configuration.d.ts'] },
+  { ignores: ['dist/', '.wrangler/', 'node_modules/', '**/worker-configuration.d.ts'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
