@@ -6,6 +6,7 @@ import { checkOrigin } from './middleware/origin';
 import { gate } from './routes/gate';
 import { me } from './routes/me';
 import { notes } from './routes/notes';
+import { wall } from './routes/wall';
 
 export type AppEnv = { Bindings: Env; Variables: { deviceId: string } };
 
@@ -16,6 +17,7 @@ app.use('*', checkOrigin, requireGate, device);
 app.route('/gate', gate);
 app.route('/me', me);
 app.route('/notes', notes);
+app.route('/wall', wall);
 app.get('/health', (c) => c.json({ ok: true }));
 
 app.notFound((c) =>
