@@ -1,5 +1,7 @@
 // 1 Worker phục vụ cả SPA (Static Assets) lẫn /api/* — xem tasks/log.md D01.
-// D1 (DB) thêm ở T04, R2 (IMAGES) ở T05, cron ở T06.
+// R2 (IMAGES) thêm ở T05. Cron 17:05 UTC = 00:05 giờ VN (D08).
+// database_id: thay bằng id thật sau `wrangler d1 create`.
+// Cổng mật khẩu chung (D14): GATE_SECRET, SHARED_PASSWORD_HASH là secret (`wrangler secret put`), local trong .dev.vars.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "tuong-giay-note",
@@ -11,16 +13,55 @@
   },
   "workers_dev": true,
   "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tuong-giay-note-dev",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "triggers": { "crons": ["5 17 * * *"] },
+  "ratelimits": [
+    { "name": "GATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+  ],
+  "vars": { "GATE_MODE": "verify" },
   "env": {
     "dev": {
       "name": "tuong-giay-note-dev",
       "workers_dev": true,
       "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tuong-giay-note-dev",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "triggers": { "crons": ["5 17 * * *"] },
+      "ratelimits": [
+        { "name": "GATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+      ],
+      "vars": { "GATE_MODE": "verify" },
     },
     "prod": {
       "name": "tuong-giay-note",
       "workers_dev": true,
       "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "tuong-giay-note",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+      "triggers": { "crons": ["5 17 * * *"] },
+      "ratelimits": [
+        { "name": "GATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+      ],
+      "vars": { "GATE_MODE": "verify" },
     },
   },
 }
