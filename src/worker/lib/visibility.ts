@@ -1,3 +1,6 @@
+import type { NoteColor } from '../../shared/constants';
+import type { ViewNote } from '../../shared/types';
+
 // Ai thấy note nào (dùng chung cho tường, lưu trữ, bình luận, ảnh).
 // - Người khác: note `visible` có ảnh none/approved/rejected (rejected thì không trả ảnh).
 // - Người đăng (cùng thiết bị): thêm note `pending` của mình, kèm nhãn.
@@ -22,7 +25,7 @@ export const NOTE_COLUMNS_SQL = `n.id, n.body, n.color, n.created_at, n.pinned_u
 export type NoteRow = {
   id: string;
   body: string;
-  color: string;
+  color: NoteColor;
   created_at: number;
   pinned_until: number | null;
   image_key: string | null;
@@ -38,7 +41,7 @@ export type NoteRow = {
 };
 
 /** Dựng note trả cho client. Không bao giờ trả device_id hay image_key thô. */
-export function toViewNote(row: NoteRow, now: number) {
+export function toViewNote(row: NoteRow, now: number): ViewNote {
   const mine = row.mine === 1;
   const named = row.display_name !== null;
   return {

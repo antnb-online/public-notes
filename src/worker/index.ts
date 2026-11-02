@@ -5,7 +5,10 @@ import { requireGate } from './middleware/gate';
 import { checkOrigin } from './middleware/origin';
 import { gate } from './routes/gate';
 import { me } from './routes/me';
+import { comments } from './routes/comments';
+import { images } from './routes/images';
 import { notes } from './routes/notes';
+import { reactions } from './routes/reactions';
 import { wall } from './routes/wall';
 
 export type AppEnv = { Bindings: Env; Variables: { deviceId: string } };
@@ -17,7 +20,10 @@ app.use('*', checkOrigin, requireGate, device);
 app.route('/gate', gate);
 app.route('/me', me);
 app.route('/notes', notes);
+app.route('/notes', reactions);
+app.route('/notes', comments);
 app.route('/wall', wall);
+app.route('/images', images);
 app.get('/health', (c) => c.json({ ok: true }));
 
 app.notFound((c) =>

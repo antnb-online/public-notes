@@ -8,3 +8,7 @@ export const NOTE_MAX = 300;
 export const COMMENT_MAX = 200;
 
 export const NOTES_PER_HOUR = 10;
+
+export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
+export const IMAGES_PER_HOUR = 10;
