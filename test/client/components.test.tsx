@@ -262,3 +262,74 @@ describe('ArchivePage', () => {
     expect(screen.queryByLabelText('Viết bình luận')).toBeNull();
   });
 });
+
+describe('Làm mới tường', () => {
+  it('quay lại tab → hiện "Có N note mới" nhưng không tự chèn; bấm mới nạp lại', async () => {
+    let wallCalls = 0;
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/me') return json(200, me);
+      if (url.startsWith('/api/wall/since')) return json(200, { count: 2 });
+      if (url === '/api/wall') {
+        wallCalls++;
+        const notes =
+          wallCalls === 1
+            ? [note({ id: 'a', body: 'Cũ', created_at: 100 })]
+            : [
+                note({ id: 'b', body: 'Mới', created_at: 200 }),
+                note({ id: 'a', body: 'Cũ', created_at: 100 }),
+              ];
+        return json(200, { pinned: [], notes, next_cursor: null });
+      }
+      return json(404, {});
+    });
+    render(
+      <LocationProvider>
+        <WallPage />
+      </LocationProvider>,
+    );
+    await screen.findByText('Cũ');
+
+    // Listener được gắn sau khi vẽ → phát sự kiện lặp lại tới khi thanh báo hiện.
+    const banner = await waitFor(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      return screen.getByRole('button', { name: 'Có 2 note mới' });
+    });
+    expect(fetchSpy).toHaveBeenCalledWith('/api/wall/since?ts=100', expect.anything());
+    // Chưa bấm thì tường giữ nguyên
+    expect(screen.queryByText('Mới')).toBeNull();
+    expect(wallCalls).toBe(1);
+
+    fireEvent.click(banner);
+    expect(await screen.findByText('Mới')).toBeTruthy();
+    expect(wallCalls).toBe(2);
+    expect(screen.queryByRole('button', { name: /note mới/ })).toBeNull();
+    const bodies = [
+      ...screen.getByRole('region', { name: 'Tường note' }).querySelectorAll('.note-body'),
+    ];
+    expect(bodies.map((p) => p.textContent)).toEqual(['Mới', 'Cũ']);
+  });
+
+  it('nút "Làm mới" luôn có, bấm là nạp lại tường', async () => {
+    let wallCalls = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/me') return json(200, me);
+      wallCalls++;
+      return json(200, {
+        pinned: [],
+        notes: [note({ id: `n${wallCalls}`, body: `Lần ${wallCalls}` })],
+        next_cursor: null,
+      });
+    });
+    render(
+      <LocationProvider>
+        <WallPage />
+      </LocationProvider>,
+    );
+    await screen.findByText('Lần 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Làm mới' }));
+    expect(await screen.findByText('Lần 2')).toBeTruthy();
+    expect(screen.queryByText('Lần 1')).toBeNull();
+  });
+});

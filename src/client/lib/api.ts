@@ -41,6 +41,7 @@ export const api = {
   me: () => request<Me>('/me'),
   wall: (cursor?: string | null) =>
     request<WallPage>(cursor ? `/wall?cursor=${encodeURIComponent(cursor)}` : '/wall'),
+  since: (ts: number) => request<{ count: number }>(`/wall/since?ts=${ts}`),
   archive: (cursor?: string | null) =>
     request<{ notes: ViewNote[]; next_cursor: string | null }>(
       cursor ? `/archive?cursor=${encodeURIComponent(cursor)}` : '/archive',

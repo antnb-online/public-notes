@@ -71,3 +71,18 @@ export async function listPinned(db: D1Database, deviceId: string, now = Date.no
     .all<NoteRow>();
   return results.map((row) => toViewNote(row, now));
 }
+
+/**
+ * Số note thường mới hơn `ts` trên tường (T16: "Có N note mới"). Không đếm note của chính
+ * người xem — note mình vừa đăng đã có sẵn trên màn hình.
+ */
+export async function countSince(db: D1Database, deviceId: string, ts: number, now = Date.now()) {
+  return db
+    .prepare(
+      `SELECT COUNT(*) AS n FROM notes n
+       WHERE n.wall_id = 'main' AND ${NOTE_VISIBLE_SQL} AND ${ON_WALL}
+         AND n.device_id != ?1 AND n.created_at > ?3`,
+    )
+    .bind(deviceId, now, ts, null, null, now - ARCHIVE_AFTER_MS)
+    .first<number>('n');
+}

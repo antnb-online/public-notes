@@ -4,6 +4,7 @@ import { Composer } from '../components/composer';
 import { Page, PagedFooter, Topbar } from '../components/layout';
 import { Masonry } from '../components/masonry';
 import { NoteCard } from '../components/note-card';
+import { RefreshBar } from '../components/refresh-bar';
 import { ApiError, api } from '../lib/api';
 import { usePagedNotes } from '../lib/use-paged-notes';
 
@@ -29,6 +30,8 @@ export function WallPage() {
       )}
 
       {me && <Composer me={me} onCreated={(note) => setNotes((list) => [note, ...list])} />}
+
+      <RefreshBar notes={notes} onRefresh={paging.reload} />
 
       {pinned.length > 0 && (
         <section aria-label="Thông báo ghim">

@@ -153,6 +153,24 @@ textarea {
   font-weight: 600;
 }
 
+/* Thanh làm mới */
+.refresh-bar {
+  position: sticky;
+  top: 8px;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.refresh-bar .fresh {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: var(--shadow);
+}
+
 /* Lưới so le */
 .masonry {
   display: flex;

@@ -44,6 +44,17 @@ export function usePagedNotes(fetchPage: (cursor: string | null) => Promise<Page
     void loadMore();
   }, [loadMore]);
 
+  /** Nạp lại từ trang đầu (nút "Làm mới"). */
+  const reload = useCallback(async () => {
+    const state = paging.current;
+    if (state.busy) return;
+    state.cursor = null;
+    state.done = false;
+    setNotes([]);
+    setLoaded(false);
+    await loadMore();
+  }, [loadMore]);
+
   // Mỗi cursor mới tạo observer mới, nên nếu khung vẫn còn thấy đáy sau khi nạp,
   // trang tiếp theo được nạp luôn.
   useEffect(() => {
@@ -57,7 +68,7 @@ export function usePagedNotes(fetchPage: (cursor: string | null) => Promise<Page
     return () => observer.disconnect();
   }, [cursor, loadMore]);
 
-  return { pinned, notes, setNotes, loaded, loading, error, loadMore, sentinel };
+  return { pinned, notes, setNotes, loaded, loading, error, loadMore, reload, sentinel };
 }
 
 export type PagedNotes = ReturnType<typeof usePagedNotes>;
