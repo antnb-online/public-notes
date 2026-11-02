@@ -1,10 +1,10 @@
 // 1 Worker phục vụ cả SPA (Static Assets) lẫn /api/* — xem tasks/log.md D01.
 // Ảnh lưu trong KV (IMAGES, D15). Cron 17:05 UTC = 00:05 giờ VN (D08).
-// database_id / id KV: thay bằng id thật sau `wrangler d1 create` / `wrangler kv namespace create`.
+// database_id / id KV: env dev đã có id thật; prod và gốc (chạy local) còn id tạm.
 // Cổng mật khẩu chung (D14): GATE_SECRET, SHARED_PASSWORD_HASH là secret (`wrangler secret put`), local trong .dev.vars.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tuong-giay-note",
+  "name": "wall-of-notes",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-10-23",
   "assets": {
@@ -16,7 +16,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "tuong-giay-note-dev",
+      "database_name": "wall-of-notes-dev",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
     },
@@ -29,32 +29,32 @@
   "vars": { "GATE_MODE": "verify" },
   "env": {
     "dev": {
-      "name": "tuong-giay-note-dev",
+      "name": "wall-of-notes-dev",
       "workers_dev": true,
       "preview_urls": false,
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "tuong-giay-note-dev",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_name": "wall-of-notes-dev",
+          "database_id": "9e06574a-2ff5-4458-89a2-ea715d761461",
           "migrations_dir": "migrations",
         },
       ],
-      "kv_namespaces": [{ "binding": "IMAGES", "id": "00000000000000000000000000000000" }],
+      "kv_namespaces": [{ "binding": "IMAGES", "id": "26cd7d83d7fa4b23b0f76f7277633503" }],
       "triggers": { "crons": ["5 17 * * *"] },
       "ratelimits": [
-        { "name": "GATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+        { "name": "GATE_LIMITER", "namespace_id": "4801", "simple": { "limit": 5, "period": 60 } },
       ],
       "vars": { "GATE_MODE": "verify" },
     },
     "prod": {
-      "name": "tuong-giay-note",
+      "name": "wall-of-notes",
       "workers_dev": true,
       "preview_urls": false,
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "tuong-giay-note",
+          "database_name": "wall-of-notes",
           "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "migrations",
         },
@@ -62,7 +62,7 @@
       "kv_namespaces": [{ "binding": "IMAGES", "id": "00000000000000000000000000000000" }],
       "triggers": { "crons": ["5 17 * * *"] },
       "ratelimits": [
-        { "name": "GATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+        { "name": "GATE_LIMITER", "namespace_id": "4802", "simple": { "limit": 5, "period": 60 } },
       ],
       "vars": { "GATE_MODE": "verify" },
     },
