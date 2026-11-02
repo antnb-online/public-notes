@@ -1,0 +1,78 @@
+import { Hono } from 'hono';
+import { NOTE_COLORS, NOTE_MAX, NOTES_PER_HOUR, type NoteColor } from '../../shared/constants';
+import { graphemeLength } from '../../shared/text';
+import type { AppEnv } from '../index';
+
+const HOUR_MS = 60 * 60 * 1000;
+
+type NoteInput = { body?: unknown; color?: unknown; image_key?: unknown };
+
+const fail = (code: string, message: string) => ({ error: { code, message } });
+
+const isColor = (value: unknown): value is NoteColor =>
+  (NOTE_COLORS as readonly unknown[]).includes(value);
+
+export const notes = new Hono<AppEnv>().post('/', async (c) => {
+  const input = await c.req.json<NoteInput>().catch(() => null);
+  const imageKey = input?.image_key ?? null;
+  if (typeof input?.body !== 'string' || (imageKey !== null && typeof imageKey !== 'string')) {
+    return c.json(fail('invalid_request', 'Dữ liệu gửi lên không hợp lệ'), 400);
+  }
+
+  const color =
+    input.color ?? NOTE_COLORS[crypto.getRandomValues(new Uint8Array(1))[0]! % NOTE_COLORS.length];
+  if (!isColor(color)) return c.json(fail('invalid_color', 'Màu giấy không hợp lệ'), 400);
+
+  const tooLong = () =>
+    c.json(fail('invalid_length', `Note cần có chữ hoặc ảnh, tối đa ${NOTE_MAX} ký tự`), 400);
+  // Chặn chuỗi quá dài trước khi tách grapheme (một grapheme hiếm khi dài quá 20 code unit).
+  if (input.body.length > NOTE_MAX * 20) return tooLong();
+  const body = input.body.normalize('NFC').trim();
+  const length = graphemeLength(body);
+  if (length > NOTE_MAX || (length === 0 && !imageKey)) return tooLong();
+
+  const db = c.env.DB;
+  const deviceId = c.get('deviceId');
+  if (imageKey) {
+    const image = await db
+      .prepare('SELECT 1 FROM images WHERE key = ? AND device_id = ? AND note_id IS NULL')
+      .bind(imageKey, deviceId)
+      .first();
+    if (!image) return c.json(fail('invalid_image', 'Ảnh không hợp lệ, bạn tải lại nhé'), 400);
+  }
+
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  const imageStatus = imageKey ? 'pending' : 'none';
+  // Kiểm giới hạn và ghi trong cùng một lệnh để request song song không lọt quá giới hạn.
+  const [inserted] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO notes (id, device_id, body, color, image_key, image_status, created_at)
+         SELECT ?, ?, ?, ?, ?, ?, ?
+         WHERE (SELECT COUNT(*) FROM notes WHERE device_id = ? AND created_at > ?) < ?`,
+      )
+      .bind(
+        id,
+        deviceId,
+        body,
+        color,
+        imageKey,
+        imageStatus,
+        now,
+        deviceId,
+        now - HOUR_MS,
+        NOTES_PER_HOUR,
+      ),
+    db
+      .prepare(
+        'UPDATE images SET note_id = ? WHERE key = ? AND note_id IS NULL AND EXISTS (SELECT 1 FROM notes WHERE id = ?)',
+      )
+      .bind(id, imageKey, id),
+  ]);
+  if (inserted!.meta.changes !== 1) {
+    return c.json(fail('rate_limited', 'Bạn đăng hơi nhanh, nghỉ chút rồi đăng tiếp nhé'), 429);
+  }
+
+  return c.json({ id, body, color, image_status: imageStatus, created_at: now }, 201);
+});
