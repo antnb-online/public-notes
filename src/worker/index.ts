@@ -1,16 +1,19 @@
 import { Hono } from 'hono';
 import { scheduled } from './cron';
+import { device } from './middleware/device';
 import { requireGate } from './middleware/gate';
 import { checkOrigin } from './middleware/origin';
 import { gate } from './routes/gate';
+import { me } from './routes/me';
 
-export type AppEnv = { Bindings: Env };
+export type AppEnv = { Bindings: Env; Variables: { deviceId: string } };
 
 const app = new Hono<AppEnv>().basePath('/api');
 
-app.use('*', checkOrigin, requireGate);
+app.use('*', checkOrigin, requireGate, device);
 
 app.route('/gate', gate);
+app.route('/me', me);
 app.get('/health', (c) => c.json({ ok: true }));
 
 app.notFound((c) =>
