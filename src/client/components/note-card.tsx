@@ -1,0 +1,74 @@
+import { useState } from 'preact/hooks';
+import type { ViewNote } from '../../shared/types';
+import { PAPER_COLORS, TEXT_COLOR } from '../config';
+import { ApiError, api } from '../lib/api';
+import { formatRelative } from '../lib/relative-time';
+import { tiltFor } from '../lib/tilt';
+import { Byline } from './byline';
+import { Comments } from './comments';
+
+const IMAGE_LABELS = { pending: 'Đang chờ duyệt', rejected: 'Ảnh không được duyệt' };
+
+export function NoteCard({ note }: { note: ViewNote }) {
+  const [heart, setHeart] = useState({ on: note.hearted_by_me, count: note.hearts });
+  const [commentCount, setCommentCount] = useState(note.comments);
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState('');
+
+  async function toggleHeart() {
+    const before = heart;
+    const on = !before.on;
+    // Cập nhật ngay, hoàn tác nếu server lỗi.
+    setHeart({ on, count: before.count + (on ? 1 : -1) });
+    setError('');
+    try {
+      const res = await api.heart(note.id, on);
+      setHeart({ on: res.hearted_by_me, count: res.hearts });
+    } catch (err) {
+      setHeart(before);
+      setError((err as ApiError).message);
+    }
+  }
+
+  return (
+    <article
+      class={note.pinned ? 'note pinned' : 'note'}
+      style={{
+        background: PAPER_COLORS[note.color].background,
+        color: TEXT_COLOR,
+        '--tilt': `${tiltFor(note.id)}deg`,
+      }}
+    >
+      <header class="note-head">
+        <Byline nickname={note.nickname} avatarColor={note.avatar_color} author={note.author} />
+        {note.pinned && <span class="pin">📌 Ghim</span>}
+      </header>
+      {note.body && <p class="note-body">{note.body}</p>}
+      {note.image_url && (
+        <img class="note-image" src={note.image_url} alt="Ảnh đính kèm" loading="lazy" />
+      )}
+      {note.image_label && <p class="label">{IMAGE_LABELS[note.image_label]}</p>}
+      <footer class="note-foot">
+        <button
+          type="button"
+          class="heart"
+          aria-pressed={heart.on}
+          aria-label={`Thả tim (${heart.count})`}
+          onClick={toggleHeart}
+        >
+          {heart.on ? '❤️' : '🤍'} {heart.count}
+        </button>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+          💬 {commentCount}
+        </button>
+        <span class="muted time">{formatRelative(note.created_at)}</span>
+      </footer>
+      {error && (
+        <p role="alert" class="error">
+          {error}
+        </p>
+      )}
+      {open && <Comments noteId={note.id} onAdded={() => setCommentCount((n) => n + 1)} />}
+    </article>
+  );
+}

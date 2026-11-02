@@ -1,0 +1,216 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Composer } from '../../src/client/components/composer';
+import { NoteCard } from '../../src/client/components/note-card';
+import { WallPage } from '../../src/client/pages/wall-page';
+import type { Me, ViewNote } from '../../src/shared/types';
+
+const me: Me = { nickname: 'Mèo Xanh', avatar_color: '#2b6cb0', account: null };
+
+const note = (over: Partial<ViewNote> = {}): ViewNote => ({
+  id: 'n1',
+  body: '<script>alert(1)</script>',
+  color: 'yellow',
+  created_at: Date.now(),
+  pinned: false,
+  nickname: 'Cáo Vàng',
+  avatar_color: '#c0392b',
+  author: null,
+  image_url: null,
+  image_label: null,
+  hearts: 2,
+  comments: 0,
+  hearted_by_me: false,
+  mine: false,
+  ...over,
+});
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('Composer', () => {
+  it('lỗi server hiện tiếng Việt, ô nhập giữ nguyên chữ', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json(429, {
+        error: { code: 'rate_limited', message: 'Bạn đăng hơi nhanh, nghỉ chút rồi đăng tiếp nhé' },
+      }),
+    );
+    const onCreated = vi.fn();
+    render(<Composer me={me} onCreated={onCreated} />);
+    const box = screen.getByLabelText('Nội dung note') as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: 'Chào cả nhà' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dán lên tường' }));
+
+    expect(await screen.findByRole('alert')).toHaveProperty(
+      'textContent',
+      'Bạn đăng hơi nhanh, nghỉ chút rồi đăng tiếp nhé',
+    );
+    expect(box.value).toBe('Chào cả nhà');
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it('đếm ký tự theo grapheme; quá 300 thì không gửi được', () => {
+    render(<Composer me={me} onCreated={vi.fn()} />);
+    const box = screen.getByLabelText('Nội dung note');
+    fireEvent.input(box, { target: { value: '👨‍👩‍👧👍🏽' } });
+    expect(screen.getByText('2/300')).toBeTruthy();
+    fireEvent.input(box, { target: { value: 'a'.repeat(301) } });
+    expect(screen.getByText('301/300')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Dán lên tường' })).toHaveProperty('disabled', true);
+  });
+
+  it('gửi thành công → báo note mới cho tường và xoá ô nhập', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json(201, { id: 'x', body: 'Xin chào', color: 'pink', image_status: 'none', created_at: 1 }),
+    );
+    const onCreated = vi.fn();
+    render(<Composer me={me} onCreated={onCreated} />);
+    const box = screen.getByLabelText('Nội dung note') as HTMLTextAreaElement;
+    fireEvent.input(box, { target: { value: 'Xin chào' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dán lên tường' }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    expect(onCreated.mock.calls[0]![0]).toMatchObject({
+      id: 'x',
+      body: 'Xin chào',
+      nickname: 'Mèo Xanh',
+      mine: true,
+      hearts: 0,
+    });
+    expect(box.value).toBe('');
+  });
+
+  it('ảnh 6MB bị chặn ngay, không gọi server', () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    render(<Composer me={me} onCreated={vi.fn()} />);
+    const input = screen.getByLabelText('Đính ảnh') as HTMLInputElement;
+    const big = new File([new Uint8Array(6 * 1024 * 1024)], 'to.jpg', { type: 'image/jpeg' });
+    fireEvent.change(input, { target: { files: [big] } });
+    expect(screen.getByRole('alert').textContent).toMatch(/5MB/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('NoteCard', () => {
+  it('hiện nội dung dạng chữ thuần (không chạy HTML)', () => {
+    const { container } = render(<NoteCard note={note()} />);
+    expect(container.querySelector('script')).toBeNull();
+    expect(screen.getByText('<script>alert(1)</script>')).toBeTruthy();
+    expect(screen.getByText('Cáo Vàng')).toBeTruthy();
+  });
+
+  it('note đăng với tên hiện tên và dấu ✓', () => {
+    render(
+      <NoteCard
+        note={note({
+          nickname: null,
+          avatar_color: null,
+          author: { display_name: 'Chị Lan', verified: true },
+        })}
+      />,
+    );
+    expect(screen.getByText('Chị Lan')).toBeTruthy();
+    expect(screen.getByLabelText('Đã xác minh')).toBeTruthy();
+  });
+
+  it('nhãn chờ duyệt trên note của mình', () => {
+    render(<NoteCard note={note({ mine: true, image_label: 'pending' })} />);
+    expect(screen.getByText('Đang chờ duyệt')).toBeTruthy();
+  });
+
+  it('thả tim cập nhật ngay, server lỗi thì hoàn tác', async () => {
+    let fail: (r: Response) => void = () => {};
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise((resolve) => (fail = resolve)));
+    render(<NoteCard note={note()} />);
+    const button = screen.getByRole('button', { name: /Thả tim/ });
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.textContent).toContain('3');
+
+    fail(
+      json(409, {
+        error: { code: 'note_closed', message: 'Note này không nhận tim hay bình luận nữa' },
+      }),
+    );
+    await waitFor(() => expect(button.getAttribute('aria-pressed')).toBe('false'));
+    expect(button.textContent).toContain('2');
+  });
+});
+
+describe('WallPage', () => {
+  it('trống → lời mời viết note đầu tiên', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
+      String(input) === '/api/me'
+        ? json(200, me)
+        : json(200, { pinned: [], notes: [], next_cursor: null }),
+    );
+    render(<WallPage />);
+    expect(await screen.findByText(/Dán tờ note đầu tiên/)).toBeTruthy();
+  });
+
+  it('cuộn tới cuối → nạp trang sau, nối vào cuối; note mới đăng chèn lên đầu', async () => {
+    let onIntersect: (entries: { isIntersecting: boolean }[]) => void = () => {};
+    let observing = false;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: typeof onIntersect) {
+          onIntersect = cb;
+        }
+        observe() {
+          observing = true;
+        }
+        disconnect() {
+          observing = false;
+        }
+      },
+    );
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/me') return json(200, me);
+      if (url === '/api/notes' && init?.method === 'POST') {
+        return json(201, {
+          id: 'moi',
+          body: 'Note mới',
+          color: 'blue',
+          image_status: 'none',
+          created_at: 3,
+        });
+      }
+      if (url === '/api/wall') {
+        return json(200, {
+          pinned: [note({ id: 'ghim', body: 'Thông báo', pinned: true })],
+          notes: [note({ id: 'a', body: 'Trang 1' })],
+          next_cursor: 'c1',
+        });
+      }
+      return json(200, {
+        pinned: [],
+        notes: [note({ id: 'b', body: 'Trang 2' })],
+        next_cursor: null,
+      });
+    });
+
+    render(<WallPage />);
+    expect(await screen.findByText('Trang 1')).toBeTruthy();
+    expect(screen.getByText('Thông báo')).toBeTruthy();
+    // Chờ tới khi trang gắn observer cho cursor c1 rồi mới giả lập cuộn tới đáy.
+    await waitFor(() => expect(observing).toBe(true));
+    onIntersect([{ isIntersecting: true }]);
+    expect(await screen.findByText('Trang 2')).toBeTruthy();
+    expect(fetchSpy).toHaveBeenCalledWith('/api/wall?cursor=c1', expect.anything());
+
+    fireEvent.input(screen.getByLabelText('Nội dung note'), { target: { value: 'Note mới' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dán lên tường' }));
+    await screen.findByText('Note mới');
+    const wall = screen.getByRole('region', { name: 'Tường note' });
+    const bodies = [...wall.querySelectorAll('.note-body')].map((p) => p.textContent);
+    expect(bodies).toEqual(['Note mới', 'Trang 1', 'Trang 2']);
+    vi.unstubAllGlobals();
+  });
+});

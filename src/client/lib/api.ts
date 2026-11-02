@@ -1,0 +1,58 @@
+import type { NoteColor } from '../../shared/constants';
+import type { CreatedNote, Me, ViewComment, WallPage } from '../../shared/types';
+
+/** Lỗi API với thông điệp tiếng Việt từ server (hoặc thông điệp chung khi mất mạng). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, init);
+  } catch {
+    throw new ApiError(0, 'network', 'Không kết nối được, thử lại nhé');
+  }
+  const body = (await res.json().catch(() => null)) as
+    (T & { error?: { code: string; message: string } }) | null;
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      body?.error?.code ?? 'unknown',
+      body?.error?.message ?? 'Có lỗi, thử lại nhé',
+    );
+  }
+  return body as T;
+}
+
+const sendJson = (method: string, data: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(data),
+});
+
+export const api = {
+  me: () => request<Me>('/me'),
+  wall: (cursor?: string | null) =>
+    request<WallPage>(cursor ? `/wall?cursor=${encodeURIComponent(cursor)}` : '/wall'),
+  createNote: (data: { body: string; color: NoteColor; image_key?: string }) =>
+    request<CreatedNote>('/notes', sendJson('POST', data)),
+  uploadImage: (file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<{ key: string; url: string }>('/images', { method: 'POST', body: form });
+  },
+  heart: (noteId: string, on: boolean) =>
+    request<{ hearts: number; hearted_by_me: boolean }>(`/notes/${noteId}/reactions`, {
+      method: on ? 'POST' : 'DELETE',
+    }),
+  comments: (noteId: string) => request<{ comments: ViewComment[] }>(`/notes/${noteId}/comments`),
+  addComment: (noteId: string, body: string) =>
+    request<ViewComment>(`/notes/${noteId}/comments`, sendJson('POST', { body })),
+};
