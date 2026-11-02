@@ -9,7 +9,8 @@ import { Comments } from './comments';
 
 const IMAGE_LABELS = { pending: 'Đang chờ duyệt', rejected: 'Ảnh không được duyệt' };
 
-export function NoteCard({ note }: { note: ViewNote }) {
+/** `readOnly`: note trong Lưu trữ — xem tim/bình luận, không thả tim hay bình luận thêm. */
+export function NoteCard({ note, readOnly = false }: { note: ViewNote; readOnly?: boolean }) {
   const [heart, setHeart] = useState({ on: note.hearted_by_me, count: note.hearts });
   const [commentCount, setCommentCount] = useState(note.comments);
   const [open, setOpen] = useState(false);
@@ -53,6 +54,7 @@ export function NoteCard({ note }: { note: ViewNote }) {
           type="button"
           class="heart"
           aria-pressed={heart.on}
+          disabled={readOnly}
           aria-label={`Thả tim (${heart.count})`}
           onClick={toggleHeart}
         >
@@ -68,7 +70,13 @@ export function NoteCard({ note }: { note: ViewNote }) {
           {error}
         </p>
       )}
-      {open && <Comments noteId={note.id} onAdded={() => setCommentCount((n) => n + 1)} />}
+      {open && (
+        <Comments
+          noteId={note.id}
+          readOnly={readOnly}
+          onAdded={() => setCommentCount((n) => n + 1)}
+        />
+      )}
     </article>
   );
 }

@@ -1,5 +1,5 @@
 import type { NoteColor } from '../../shared/constants';
-import type { CreatedNote, Me, ViewComment, WallPage } from '../../shared/types';
+import type { CreatedNote, Me, ViewComment, ViewNote, WallPage } from '../../shared/types';
 
 /** Lỗi API với thông điệp tiếng Việt từ server (hoặc thông điệp chung khi mất mạng). */
 export class ApiError extends Error {
@@ -41,6 +41,10 @@ export const api = {
   me: () => request<Me>('/me'),
   wall: (cursor?: string | null) =>
     request<WallPage>(cursor ? `/wall?cursor=${encodeURIComponent(cursor)}` : '/wall'),
+  archive: (cursor?: string | null) =>
+    request<{ notes: ViewNote[]; next_cursor: string | null }>(
+      cursor ? `/archive?cursor=${encodeURIComponent(cursor)}` : '/archive',
+    ),
   createNote: (data: { body: string; color: NoteColor; image_key?: string }) =>
     request<CreatedNote>('/notes', sendJson('POST', data)),
   uploadImage: (file: File) => {

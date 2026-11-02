@@ -9,6 +9,9 @@ export const COMMENT_MAX = 200;
 
 export const NOTES_PER_HOUR = 10;
 
+/** Note thường quá 14 ngày chuyển vào Lưu trữ (P0-10). */
+export const ARCHIVE_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
+
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 export const IMAGES_PER_HOUR = 10;

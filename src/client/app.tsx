@@ -1,4 +1,6 @@
+import { LocationProvider, Route, Router } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
+import { ArchivePage } from './pages/archive-page';
 import { GatePage } from './pages/gate-page';
 import { WallPage } from './pages/wall-page';
 
@@ -15,5 +17,13 @@ export function App() {
 
   if (gate === 'checking') return null;
   if (gate === 'locked') return <GatePage onUnlocked={() => setGate('open')} />;
-  return <WallPage />;
+  return (
+    <LocationProvider>
+      <Router>
+        <Route path="/" component={WallPage} />
+        <Route path="/luu-tru" component={ArchivePage} />
+        <Route default component={WallPage} />
+      </Router>
+    </LocationProvider>
+  );
 }

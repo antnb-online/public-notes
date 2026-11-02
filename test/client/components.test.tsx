@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { LocationProvider } from 'preact-iso';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Composer } from '../../src/client/components/composer';
 import { NoteCard } from '../../src/client/components/note-card';
+import { ArchivePage } from '../../src/client/pages/archive-page';
 import { WallPage } from '../../src/client/pages/wall-page';
 import type { Me, ViewNote } from '../../src/shared/types';
 
@@ -149,7 +151,11 @@ describe('WallPage', () => {
         ? json(200, me)
         : json(200, { pinned: [], notes: [], next_cursor: null }),
     );
-    render(<WallPage />);
+    render(
+      <LocationProvider>
+        <WallPage />
+      </LocationProvider>,
+    );
     expect(await screen.findByText(/Dán tờ note đầu tiên/)).toBeTruthy();
   });
 
@@ -196,7 +202,11 @@ describe('WallPage', () => {
       });
     });
 
-    render(<WallPage />);
+    render(
+      <LocationProvider>
+        <WallPage />
+      </LocationProvider>,
+    );
     expect(await screen.findByText('Trang 1')).toBeTruthy();
     expect(screen.getByText('Thông báo')).toBeTruthy();
     // Chờ tới khi trang gắn observer cho cursor c1 rồi mới giả lập cuộn tới đáy.
@@ -212,5 +222,43 @@ describe('WallPage', () => {
     const bodies = [...wall.querySelectorAll('.note-body')].map((p) => p.textContent);
     expect(bodies).toEqual(['Note mới', 'Trang 1', 'Trang 2']);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('ArchivePage', () => {
+  it('hiện note lưu trữ, không thả tim hay bình luận được', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/archive') {
+        return json(200, {
+          notes: [note({ id: 'cu', body: 'Note cũ', comments: 1 })],
+          next_cursor: null,
+        });
+      }
+      return json(200, {
+        comments: [
+          {
+            id: 'c',
+            body: 'Bình luận cũ',
+            created_at: 1,
+            nickname: 'Cáo',
+            avatar_color: '#000',
+            author: null,
+            mine: false,
+          },
+        ],
+      });
+    });
+    render(
+      <LocationProvider>
+        <ArchivePage />
+      </LocationProvider>,
+    );
+    expect(await screen.findByText('Note cũ')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Thả tim/ })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('link', { name: 'Lưu trữ' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /💬/ }));
+    expect(await screen.findByText('Bình luận cũ')).toBeTruthy();
+    expect(screen.queryByLabelText('Viết bình luận')).toBeNull();
   });
 });

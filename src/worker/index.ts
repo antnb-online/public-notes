@@ -5,6 +5,7 @@ import { requireGate } from './middleware/gate';
 import { checkOrigin } from './middleware/origin';
 import { gate } from './routes/gate';
 import { me } from './routes/me';
+import { archive } from './routes/archive';
 import { comments } from './routes/comments';
 import { images } from './routes/images';
 import { notes } from './routes/notes';
@@ -23,6 +24,7 @@ app.route('/notes', notes);
 app.route('/notes', reactions);
 app.route('/notes', comments);
 app.route('/wall', wall);
+app.route('/archive', archive);
 app.route('/images', images);
 app.get('/health', (c) => c.json({ ok: true }));
 

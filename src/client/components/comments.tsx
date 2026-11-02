@@ -6,9 +6,9 @@ import { ApiError, api } from '../lib/api';
 import { formatRelative } from '../lib/relative-time';
 import { Byline } from './byline';
 
-type Props = { noteId: string; onAdded: () => void };
+type Props = { noteId: string; readOnly: boolean; onAdded: () => void };
 
-export function Comments({ noteId, onAdded }: Props) {
+export function Comments({ noteId, readOnly, onAdded }: Props) {
   const [items, setItems] = useState<ViewComment[] | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -52,28 +52,35 @@ export function Comments({ noteId, onAdded }: Props) {
           </li>
         ))}
       </ul>
-      <form onSubmit={submit}>
-        <textarea
-          aria-label="Viết bình luận"
-          placeholder="Viết bình luận…"
-          rows={2}
-          value={text}
-          onInput={(e) => setText(e.currentTarget.value)}
-        />
-        <div class="row">
-          <span class={length > COMMENT_MAX ? 'counter over' : 'counter'}>
-            {length}/{COMMENT_MAX}
-          </span>
-          <button type="submit" disabled={busy || length === 0 || length > COMMENT_MAX}>
-            Gửi
-          </button>
-        </div>
-        {error && (
-          <p role="alert" class="error">
-            {error}
-          </p>
-        )}
-      </form>
+      {readOnly && error && (
+        <p role="alert" class="error">
+          {error}
+        </p>
+      )}
+      {!readOnly && (
+        <form onSubmit={submit}>
+          <textarea
+            aria-label="Viết bình luận"
+            placeholder="Viết bình luận…"
+            rows={2}
+            value={text}
+            onInput={(e) => setText(e.currentTarget.value)}
+          />
+          <div class="row">
+            <span class={length > COMMENT_MAX ? 'counter over' : 'counter'}>
+              {length}/{COMMENT_MAX}
+            </span>
+            <button type="submit" disabled={busy || length === 0 || length > COMMENT_MAX}>
+              Gửi
+            </button>
+          </div>
+          {error && (
+            <p role="alert" class="error">
+              {error}
+            </p>
+          )}
+        </form>
+      )}
     </div>
   );
 }

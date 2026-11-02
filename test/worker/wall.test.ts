@@ -51,13 +51,14 @@ const find = (notes: WallNote[], id: string) => notes.find((n) => n.id === id);
 describe('GET /api/wall', () => {
   it('phân trang 30/note theo cursor, chèn note mới giữa hai trang không trùng/sót', async () => {
     const { headers, deviceId } = await deviceHeaders();
-    // Mốc thời gian rất cũ để các note này nằm sau mọi note khác trong file test.
+    // Mốc 13 ngày trước (chưa tới hạn lưu trữ) để các note này nằm sau mọi note khác trong file test.
+    const old = Date.now() - 13 * 24 * 60 * 60 * 1000;
     const expected: string[] = [];
     for (let i = 0; i < 35; i++)
-      expected.unshift(await insertNote(deviceId, { created_at: 1000 + i }));
+      expected.unshift(await insertNote(deviceId, { created_at: old + 1000 + i }));
     // Thêm 2 note cùng created_at để kiểm thứ tự phụ theo id.
-    const tieA = await insertNote(deviceId, { created_at: 500 });
-    const tieB = await insertNote(deviceId, { created_at: 500 });
+    const tieA = await insertNote(deviceId, { created_at: old + 500 });
+    const tieB = await insertNote(deviceId, { created_at: old + 500 });
     expected.push(...[tieA, tieB].sort().reverse());
 
     const seen: string[] = [];
