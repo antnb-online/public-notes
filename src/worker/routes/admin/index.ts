@@ -5,6 +5,7 @@ import { adminAccounts } from './accounts';
 import { adminImages } from './images';
 import { adminModeration } from './moderation';
 import { REPORT_QUEUE_SQL, adminReports } from './reports';
+import { adminPrompt, adminWords } from './words';
 
 // /api/admin/*: chỉ super admin. Không route nào trả device_id (chỉ biệt danh).
 export const admin = new Hono<AppEnv>()
@@ -23,4 +24,6 @@ export const admin = new Hono<AppEnv>()
   .route('/images', adminImages)
   .route('/reports', adminReports)
   .route('/accounts', adminAccounts)
+  .route('/words', adminWords)
+  .route('/prompt', adminPrompt)
   .route('/', adminModeration);

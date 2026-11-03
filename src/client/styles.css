@@ -527,3 +527,34 @@ button.link {
   border-radius: 8px;
   background: #fff8d6;
 }
+
+.admin-section {
+  margin-bottom: 24px;
+}
+
+.admin-section textarea {
+  width: 100%;
+  padding: 8px;
+}
+
+.admin-form .grow {
+  flex: 1 1 240px;
+}
+
+.admin-form .grow input {
+  width: 100%;
+}
+
+.word-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.word-list li {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.7);
+}

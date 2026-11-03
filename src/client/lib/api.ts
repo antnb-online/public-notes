@@ -9,6 +9,7 @@ import type {
 } from '../../shared/types';
 
 export type AdminSummary = { pending_images: number; reported_notes: number };
+export type WeeklyPrompt = { id: string; text: string; active_from: number };
 export type AdminAccount = {
   id: string;
   username: string;
@@ -93,6 +94,14 @@ export const api = {
     request<{ temp_password: string }>(`/admin/accounts/${id}/reset-password`, {
       method: 'POST',
     }),
+  adminWords: () => request<{ words: string[] }>('/admin/words'),
+  addWords: (text: string) =>
+    request<{ added: number; skipped: number }>('/admin/words', sendJson('POST', { text })),
+  deleteWord: (word: string) =>
+    request<{ ok: true }>('/admin/words/delete', sendJson('POST', { word })),
+  adminPrompts: () => request<{ prompts: WeeklyPrompt[] }>('/admin/prompt'),
+  setPrompt: (text: string, active_from: string) =>
+    request<WeeklyPrompt>('/admin/prompt', sendJson('POST', { text, active_from })),
   moderate: (path: string) => request<{ ok: true }>(`/admin/${path}`, { method: 'POST' }),
   decideImage: (key: string, approve: boolean) =>
     request<{ ok: true }>(`/admin/images/${key}/${approve ? 'approve' : 'reject'}`, {

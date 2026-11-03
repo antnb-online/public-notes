@@ -15,3 +15,9 @@ export function vnEndOfDay(date: string) {
   if (Number.isNaN(start) || new Date(start).toISOString().slice(0, 10) !== date) return null;
   return start + DAY_MS - VN_OFFSET_MS;
 }
+
+/** Đầu ngày `date` theo giờ VN (00:00 VN, epoch ms); null nếu không đúng dạng ngày. */
+export function vnStartOfDay(date: string) {
+  const end = vnEndOfDay(date);
+  return end === null ? null : end - DAY_MS;
+}

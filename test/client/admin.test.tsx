@@ -5,6 +5,7 @@ import { AdminAccounts } from '../../src/client/pages/admin/admin-accounts';
 import { AdminHome } from '../../src/client/pages/admin/admin-home';
 import { AdminImages } from '../../src/client/pages/admin/admin-images';
 import { AdminReports } from '../../src/client/pages/admin/admin-reports';
+import { AdminWords } from '../../src/client/pages/admin/admin-words';
 import type { Me } from '../../src/shared/types';
 
 const json = (status: number, body: unknown) =>
@@ -162,5 +163,38 @@ describe('AdminAccounts', () => {
       username: 'moi',
       display_name: 'Người mới',
     });
+  });
+});
+
+describe('AdminWords', () => {
+  it('dán danh sách → gửi nguyên văn, báo số từ thêm/bỏ qua và nạp lại danh sách', async () => {
+    let words = ['chó má'];
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/me') return json(200, me('super_admin'));
+      if (url === '/api/admin/prompt') return json(200, { prompts: [] });
+      if (url === '/api/admin/words' && init?.method === 'POST') {
+        words = [...words, 'khốn nạn'];
+        return json(200, { added: 1, skipped: 1 });
+      }
+      return json(200, { words });
+    });
+    render(
+      <LocationProvider>
+        <AdminWords />
+      </LocationProvider>,
+    );
+    await screen.findByText('1 từ trong danh sách.');
+    expect(screen.getByText('Chưa đặt câu hỏi nào.')).toBeTruthy();
+    fireEvent.input(screen.getByLabelText('Danh sách từ cấm cần thêm'), {
+      target: { value: 'khốn nạn\nchó má' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm từ' }));
+    expect((await screen.findByRole('status')).textContent).toBe(
+      'Đã thêm 1 từ, bỏ qua 1 từ đã có.',
+    );
+    await screen.findByText('2 từ trong danh sách.');
+    const sent = fetchSpy.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    expect(JSON.parse(String(sent[1]!.body))).toEqual({ text: 'khốn nạn\nchó má' });
   });
 });
