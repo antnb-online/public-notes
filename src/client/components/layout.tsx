@@ -2,6 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useLocation } from 'preact-iso';
 import type { Me } from '../../shared/types';
 import { APP_NAME } from '../config';
+import { api } from '../lib/api';
 import type { PagedNotes } from '../lib/use-paged-notes';
 import { Byline } from './byline';
 
@@ -29,10 +30,30 @@ export function Topbar({ me }: { me?: Me | null }) {
       {me && (
         <p class="whoami">
           Bạn là <Byline nickname={me.nickname} avatarColor={me.avatar_color} author={null} />
+          {me.account ? (
+            <>
+              {' '}
+              · <strong>{me.account.display_name}</strong> <a href="/doi-mat-khau">Đổi mật khẩu</a>{' '}
+              <button type="button" class="link" onClick={logout}>
+                Đăng xuất
+              </button>
+            </>
+          ) : (
+            <>
+              {' '}
+              · <a href="/dang-nhap">Đăng nhập</a>
+            </>
+          )}
         </p>
       )}
     </header>
   );
+}
+
+async function logout() {
+  await api.logout().catch(() => {});
+  // Nạp lại để mọi trạng thái tài khoản trên trang được xoá sạch.
+  window.location.assign('/');
 }
 
 /** Đáy danh sách: điểm mốc cuộn vô hạn, trạng thái đang tải, lỗi kèm nút thử lại. */

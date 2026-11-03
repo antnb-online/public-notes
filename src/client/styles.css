@@ -266,6 +266,7 @@ textarea {
 
 .time {
   margin-left: auto;
+  white-space: nowrap;
 }
 
 .byline {
@@ -415,4 +416,12 @@ main input {
 
 .note-foot .report {
   font-size: 0.85em;
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
 }

@@ -34,7 +34,13 @@ export type ViewComment = {
 
 export type WallPage = { pinned: ViewNote[]; notes: ViewNote[]; next_cursor: string | null };
 
-export type Me = { nickname: string; avatar_color: string; account: null };
+export type MeAccount = {
+  display_name: string;
+  role: 'identified' | 'super_admin';
+  must_change_password: boolean;
+};
+
+export type Me = { nickname: string; avatar_color: string; account: MeAccount | null };
 
 /** Kết quả POST /api/notes. */
 export type CreatedNote = Pick<ViewNote, 'id' | 'body' | 'color' | 'created_at'> & {

@@ -1,3 +1,4 @@
+import { useLocation } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
 import type { Me } from '../../shared/types';
 import { Composer } from '../components/composer';
@@ -13,9 +14,17 @@ export function WallPage() {
   const [meError, setMeError] = useState('');
   const paging = usePagedNotes(api.wall);
   const { pinned, notes, setNotes, loaded } = paging;
+  const { route } = useLocation();
 
   useEffect(() => {
-    api.me().then(setMe, (err: ApiError) => setMeError(err.message));
+    api.me().then(
+      (data) => {
+        // Mật khẩu tạm: phải đổi trước khi làm gì khác (server cũng chặn mọi thao tác ghi).
+        if (data.account?.must_change_password) route('/doi-mat-khau');
+        else setMe(data);
+      },
+      (err: ApiError) => setMeError(err.message),
+    );
   }, []);
 
   const empty = loaded && pinned.length === 0 && notes.length === 0;

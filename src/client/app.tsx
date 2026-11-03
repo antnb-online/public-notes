@@ -2,6 +2,8 @@ import { LocationProvider, Route, Router } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
 import { ArchivePage } from './pages/archive-page';
 import { GatePage } from './pages/gate-page';
+import { LoginPage } from './pages/login-page';
+import { PasswordPage } from './pages/password-page';
 import { WallPage } from './pages/wall-page';
 
 type GateState = 'checking' | 'locked' | 'open';
@@ -22,6 +24,8 @@ export function App() {
       <Router>
         <Route path="/" component={WallPage} />
         <Route path="/luu-tru" component={ArchivePage} />
+        <Route path="/dang-nhap" component={LoginPage} />
+        <Route path="/doi-mat-khau" component={PasswordPage} />
         <Route default component={WallPage} />
       </Router>
     </LocationProvider>

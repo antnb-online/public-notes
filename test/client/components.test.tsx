@@ -152,7 +152,7 @@ describe('NoteCard', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     fireEvent.click(button);
     expect(confirmSpy).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(button.textContent).toBe('Đã báo cáo'));
+    await waitFor(() => expect(button.getAttribute('aria-label')).toBe('Đã báo cáo'));
     expect(fetchSpy).toHaveBeenCalledWith('/api/notes/n1/reports', { method: 'POST' });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     cleanup();

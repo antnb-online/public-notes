@@ -15,3 +15,6 @@ export const ARCHIVE_AFTER_MS = 14 * 24 * 60 * 60 * 1000;
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 export const IMAGES_PER_HOUR = 10;
+
+/** Mật khẩu tài khoản định danh: tối thiểu khi đổi (T20). */
+export const PASSWORD_MIN = 10;

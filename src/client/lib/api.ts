@@ -1,5 +1,12 @@
 import type { NoteColor } from '../../shared/constants';
-import type { CreatedNote, Me, ViewComment, ViewNote, WallPage } from '../../shared/types';
+import type {
+  CreatedNote,
+  Me,
+  MeAccount,
+  ViewComment,
+  ViewNote,
+  WallPage,
+} from '../../shared/types';
 
 /** Lỗi API với thông điệp tiếng Việt từ server (hoặc thông điệp chung khi mất mạng). */
 export class ApiError extends Error {
@@ -39,6 +46,11 @@ const sendJson = (method: string, data: unknown): RequestInit => ({
 
 export const api = {
   me: () => request<Me>('/me'),
+  login: (username: string, password: string) =>
+    request<MeAccount>('/login', sendJson('POST', { username, password })),
+  logout: () => request<null>('/logout', { method: 'POST' }),
+  changePassword: (current_password: string, new_password: string) =>
+    request<null>('/password', sendJson('POST', { current_password, new_password })),
   wall: (cursor?: string | null) =>
     request<WallPage>(cursor ? `/wall?cursor=${encodeURIComponent(cursor)}` : '/wall'),
   since: (ts: number) => request<{ count: number }>(`/wall/since?ts=${ts}`),

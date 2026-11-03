@@ -77,8 +77,15 @@ export function NoteCard({ note, readOnly = false }: { note: ViewNote; readOnly?
         </button>
         <span class="muted time">{formatRelative(note.created_at)}</span>
         {!readOnly && !note.mine && (
-          <button type="button" class="report" disabled={reported} onClick={report}>
-            {reported ? 'Đã báo cáo' : '⚑ Báo cáo'}
+          <button
+            type="button"
+            class="report"
+            disabled={reported}
+            aria-label={reported ? 'Đã báo cáo' : 'Báo cáo'}
+            title={reported ? 'Đã báo cáo' : 'Báo cáo note không phù hợp'}
+            onClick={report}
+          >
+            ⚑
           </button>
         )}
       </footer>

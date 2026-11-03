@@ -3,6 +3,8 @@ import { scheduled } from './cron';
 import { device } from './middleware/device';
 import { requireGate } from './middleware/gate';
 import { checkOrigin } from './middleware/origin';
+import { type Account, session } from './middleware/session';
+import { auth } from './routes/auth';
 import { gate } from './routes/gate';
 import { me } from './routes/me';
 import { archive } from './routes/archive';
@@ -13,13 +15,17 @@ import { reactions } from './routes/reactions';
 import { reports } from './routes/reports';
 import { wall } from './routes/wall';
 
-export type AppEnv = { Bindings: Env; Variables: { deviceId: string } };
+export type AppEnv = {
+  Bindings: Env;
+  Variables: { deviceId: string; account: Account | null };
+};
 
 const app = new Hono<AppEnv>().basePath('/api');
 
-app.use('*', checkOrigin, requireGate, device);
+app.use('*', checkOrigin, requireGate, session, device);
 
 app.route('/gate', gate);
+app.route('/', auth);
 app.route('/me', me);
 app.route('/notes', notes);
 app.route('/notes', reactions);
