@@ -68,7 +68,7 @@ export function usePagedNotes(fetchPage: (cursor: string | null) => Promise<Page
     return () => observer.disconnect();
   }, [cursor, loadMore]);
 
-  return { pinned, notes, setNotes, loaded, loading, error, loadMore, reload, sentinel };
+  return { pinned, setPinned, notes, setNotes, loaded, loading, error, loadMore, reload, sentinel };
 }
 
 export type PagedNotes = ReturnType<typeof usePagedNotes>;

@@ -1,12 +1,27 @@
 import { Hono } from 'hono';
-import { NOTE_COLORS, NOTE_MAX, NOTES_PER_HOUR, type NoteColor } from '../../shared/constants';
+import {
+  NOTE_COLORS,
+  NOTE_MAX,
+  NOTES_PER_HOUR,
+  PIN_MAX_DAYS,
+  PINS_MAX,
+  type NoteColor,
+} from '../../shared/constants';
 import { graphemeLength } from '../../shared/text';
+import { vnDate, vnEndOfDay } from '../../shared/vn-date';
 import type { AppEnv } from '../index';
 import { BANNED, bannedMatcher } from '../lib/banned-words';
 
 const HOUR_MS = 60 * 60 * 1000;
 
-type NoteInput = { body?: unknown; color?: unknown; image_key?: unknown; as_identity?: unknown };
+type NoteInput = {
+  body?: unknown;
+  color?: unknown;
+  image_key?: unknown;
+  as_identity?: unknown;
+  /** 'YYYY-MM-DD' (giờ VN): ghim tới hết ngày này. */
+  pin_until?: unknown;
+};
 
 const fail = (code: string, message: string) => ({ error: { code, message } });
 
@@ -38,6 +53,30 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
   const deviceId = c.get('deviceId');
   // "Đăng với tên" chỉ khi người định danh chủ động chọn; mặc định ẩn danh (D25).
   const authorId = input.as_identity === true ? (c.get('account')?.id ?? null) : null;
+
+  const now = Date.now();
+  let pinnedUntil: number | null = null;
+  if (input.pin_until != null) {
+    if (!authorId) {
+      return c.json(fail('pin_not_allowed', 'Chỉ thông báo đăng với tên mới ghim được'), 403);
+    }
+    const date = typeof input.pin_until === 'string' ? input.pin_until : '';
+    pinnedUntil = vnEndOfDay(date);
+    if (!pinnedUntil || date < vnDate(now) || date > vnDate(now, PIN_MAX_DAYS)) {
+      return c.json(
+        fail('invalid_pin', `Hạn ghim phải từ hôm nay tới tối đa ${PIN_MAX_DAYS} ngày nữa`),
+        400,
+      );
+    }
+  }
+  const pinLimitReached = async () =>
+    ((await db
+      .prepare("SELECT COUNT(*) AS n FROM notes WHERE pinned_until > ? AND status = 'visible'")
+      .bind(now)
+      .first<number>('n')) ?? 0) >= PINS_MAX;
+  const PIN_LIMIT = fail('pin_limit', `Đã đủ ${PINS_MAX} thông báo ghim`);
+  if (pinnedUntil && (await pinLimitReached())) return c.json(PIN_LIMIT, 409);
+
   if (imageKey) {
     const image = await db
       .prepare('SELECT 1 FROM images WHERE key = ? AND device_id = ? AND note_id IS NULL')
@@ -47,7 +86,6 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
   }
 
   const id = crypto.randomUUID();
-  const now = Date.now();
   // Ảnh của note đăng với tên không cần duyệt (người định danh tự chịu trách nhiệm).
   const imageStatus = !imageKey ? 'none' : authorId ? 'approved' : 'pending';
   // Kiểm giới hạn và ghi trong cùng một lệnh để request song song không lọt quá giới hạn.
@@ -55,9 +93,11 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
     db
       .prepare(
         `INSERT INTO notes (id, device_id, author_account_id, body, color, image_key, image_status,
-           created_at)
-         SELECT ?, ?, ?, ?, ?, ?, ?, ?
-         WHERE (SELECT COUNT(*) FROM notes WHERE device_id = ? AND created_at > ?) < ?`,
+           pinned_until, created_at)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+         WHERE (SELECT COUNT(*) FROM notes WHERE device_id = ? AND created_at > ?) < ?
+           AND (?8 IS NULL OR (SELECT COUNT(*) FROM notes
+                               WHERE pinned_until > ?9 AND status = 'visible') < ?)`,
       )
       .bind(
         id,
@@ -67,10 +107,12 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
         color,
         imageKey,
         imageStatus,
+        pinnedUntil,
         now,
         deviceId,
         now - HOUR_MS,
         NOTES_PER_HOUR,
+        PINS_MAX,
       ),
     db
       .prepare(
@@ -79,6 +121,8 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
       .bind(id, authorId, imageKey, id),
   ]);
   if (inserted!.meta.changes !== 1) {
+    // Ghi không thành: do vừa có người ghim đủ, hoặc do giới hạn tần suất.
+    if (pinnedUntil && (await pinLimitReached())) return c.json(PIN_LIMIT, 409);
     return c.json(fail('rate_limited', 'Bạn đăng hơi nhanh, nghỉ chút rồi đăng tiếp nhé'), 429);
   }
 

@@ -6,6 +6,7 @@ import { NoteCard } from '../../src/client/components/note-card';
 import { ArchivePage } from '../../src/client/pages/archive-page';
 import { WallPage } from '../../src/client/pages/wall-page';
 import type { Me, ViewNote } from '../../src/shared/types';
+import { vnDate } from '../../src/shared/vn-date';
 
 const me: Me = { nickname: 'Mèo Xanh', avatar_color: '#2b6cb0', account: null };
 
@@ -121,6 +122,36 @@ describe('Composer', () => {
     });
     // Đăng xong trở lại mặc định ẩn danh
     expect((screen.getByLabelText(/Đăng với tên/) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('ghim chỉ có khi đăng với tên; gửi pin_until và báo note ghim', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(
+        json(201, { id: 'p', body: 'Họp', color: 'blue', image_status: 'none', created_at: 1 }),
+      );
+    const onCreated = vi.fn();
+    const named: Me = {
+      ...me,
+      account: { display_name: 'Chị Lan', role: 'identified', must_change_password: false },
+    };
+    render(<Composer me={named} onCreated={onCreated} />);
+    expect(screen.queryByLabelText(/Ghim lên đầu tường/)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/Đăng với tên/));
+    fireEvent.click(screen.getByLabelText(/Ghim lên đầu tường/));
+    const date = screen.getByLabelText(/tới hết ngày/) as HTMLInputElement;
+    expect(date.value).toBe(vnDate(Date.now(), 7));
+    const until = vnDate(Date.now(), 3);
+    fireEvent.input(date, { target: { value: until } });
+
+    fireEvent.input(screen.getByLabelText('Nội dung note'), { target: { value: 'Họp' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dán lên tường' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledOnce());
+    expect(JSON.parse(String(fetchSpy.mock.calls[0]![1]!.body))).toMatchObject({
+      as_identity: true,
+      pin_until: until,
+    });
+    expect(onCreated.mock.calls[0]![0]).toMatchObject({ pinned: true });
   });
 
   it('ảnh 6MB bị chặn ngay, không gọi server', () => {

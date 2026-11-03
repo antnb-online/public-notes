@@ -13,7 +13,7 @@ export function WallPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [meError, setMeError] = useState('');
   const paging = usePagedNotes(api.wall);
-  const { pinned, notes, setNotes, loaded } = paging;
+  const { pinned, setPinned, notes, setNotes, loaded } = paging;
   const { route } = useLocation();
 
   useEffect(() => {
@@ -38,7 +38,12 @@ export function WallPage() {
         </p>
       )}
 
-      {me && <Composer me={me} onCreated={(note) => setNotes((list) => [note, ...list])} />}
+      {me && (
+        <Composer
+          me={me}
+          onCreated={(note) => (note.pinned ? setPinned : setNotes)((list) => [note, ...list])}
+        />
+      )}
 
       <RefreshBar notes={notes} onRefresh={paging.reload} />
 

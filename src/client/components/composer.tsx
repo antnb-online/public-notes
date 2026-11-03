@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { NOTE_COLORS, NOTE_MAX, type NoteColor } from '../../shared/constants';
+import { NOTE_COLORS, NOTE_MAX, PIN_MAX_DAYS, type NoteColor } from '../../shared/constants';
 import { graphemeLength } from '../../shared/text';
+import { vnDate } from '../../shared/vn-date';
 import type { Me, ViewNote } from '../../shared/types';
 import { PAPER_COLORS, TEXT_COLOR } from '../config';
 import { ApiError, api } from '../lib/api';
@@ -21,6 +22,9 @@ export function Composer({ me, onCreated }: Props) {
   // Mặc định ẩn danh, kể cả với người có tài khoản; chỉ đăng với tên khi chủ động chọn.
   const [named, setNamed] = useState(false);
   const asIdentity = named && me.account !== null;
+  // Ghim chỉ có khi đăng với tên; hạn mặc định 7 ngày.
+  const [pinUntil, setPinUntil] = useState<string | null>(null);
+  const pinned = asIdentity && pinUntil !== null;
 
   const preview = image?.preview;
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
@@ -55,10 +59,11 @@ export function Composer({ me, onCreated }: Props) {
         color,
         image_key: key,
         as_identity: asIdentity,
+        pin_until: pinned ? pinUntil : undefined,
       });
       onCreated({
         ...created,
-        pinned: false,
+        pinned,
         nickname: asIdentity ? null : me.nickname,
         avatar_color: asIdentity ? null : me.avatar_color,
         author: asIdentity ? { display_name: me.account!.display_name, verified: true } : null,
@@ -73,6 +78,7 @@ export function Composer({ me, onCreated }: Props) {
       setImage(null);
       setColor(randomColor());
       setNamed(false);
+      setPinUntil(null);
     } catch (err) {
       setError((err as ApiError).message);
     } finally {
@@ -142,6 +148,31 @@ export function Composer({ me, onCreated }: Props) {
           />{' '}
           Đăng với tên <strong>{me.account.display_name}</strong>
         </label>
+      )}
+      {asIdentity && (
+        <div class="row wrap named">
+          <label>
+            <input
+              type="checkbox"
+              checked={pinUntil !== null}
+              onChange={(e) => setPinUntil(e.currentTarget.checked ? vnDate(Date.now(), 7) : null)}
+            />{' '}
+            📌 Ghim lên đầu tường
+          </label>
+          {pinUntil !== null && (
+            <label>
+              tới hết ngày{' '}
+              <input
+                type="date"
+                required
+                min={vnDate(Date.now())}
+                max={vnDate(Date.now(), PIN_MAX_DAYS)}
+                value={pinUntil}
+                onInput={(e) => setPinUntil(e.currentTarget.value)}
+              />
+            </label>
+          )}
+        </div>
       )}
       {image && !asIdentity && (
         <p class="muted">Note ẩn danh có ảnh sẽ chờ duyệt trước khi mọi người thấy.</p>

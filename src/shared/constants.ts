@@ -18,3 +18,7 @@ export const IMAGES_PER_HOUR = 10;
 
 /** Mật khẩu tài khoản định danh: tối thiểu khi đổi (T20). */
 export const PASSWORD_MIN = 10;
+
+/** Ghim thông báo: hạn tối đa (ngày, tính cả hôm nay là ngày 0) và số ghim cùng lúc (T23). */
+export const PIN_MAX_DAYS = 30;
+export const PINS_MAX = 3;

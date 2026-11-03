@@ -63,6 +63,7 @@ export const api = {
     color: NoteColor;
     image_key?: string;
     as_identity?: boolean;
+    pin_until?: string;
   }) => request<CreatedNote>('/notes', sendJson('POST', data)),
   uploadImage: (file: File) => {
     const form = new FormData();
