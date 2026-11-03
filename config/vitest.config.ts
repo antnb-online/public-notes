@@ -31,5 +31,8 @@ export default defineConfig({
   test: {
     include: ['test/worker/**/*.test.ts', 'test/shared/**/*.test.ts'],
     setupFiles: ['test/helpers/db.ts'],
+    // Mỗi lần qua cổng/đăng nhập là một lần PBKDF2 100.000 vòng; test đăng nhập nhiều lần
+    // chạy song song dễ vượt mặc định 5 giây.
+    testTimeout: 30_000,
   },
 });
