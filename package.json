@@ -17,6 +17,7 @@
     "db:migrate:prod": "wrangler d1 migrations apply DB --remote --env prod",
     "cron:test": "curl -s \"http://localhost:5173/cdn-cgi/handler/scheduled?cron=5+17+*+*+*\"",
     "password:hash": "node scripts/hash-password.mjs",
+    "admin:create": "node scripts/create-super-admin.mjs",
     "types": "wrangler types --strict-vars=false src/worker/worker-configuration.d.ts",
     "deploy:dev": "cross-env CLOUDFLARE_ENV=dev vite build --config config/vite.config.ts && wrangler deploy",
     "deploy:prod": "cross-env CLOUDFLARE_ENV=prod vite build --config config/vite.config.ts && wrangler deploy",
