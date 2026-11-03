@@ -3,6 +3,7 @@ import type {
   CreatedNote,
   Me,
   MeAccount,
+  Meta,
   ViewComment,
   ViewNote,
   WallPage,
@@ -75,6 +76,7 @@ const sendJson = (method: string, data: unknown): RequestInit => ({
 
 export const api = {
   me: () => request<Me>('/me'),
+  meta: () => request<Meta>('/meta'),
   adminSummary: () => request<AdminSummary>('/admin/summary'),
   adminImages: () => request<{ images: PendingImage[] }>('/admin/images'),
   adminReports: () => request<{ notes: ReportedNote[] }>('/admin/reports'),

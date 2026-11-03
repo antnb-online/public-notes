@@ -5,6 +5,7 @@ import { Composer } from '../components/composer';
 import { Page, PagedFooter, Topbar } from '../components/layout';
 import { Masonry } from '../components/masonry';
 import { NoteCard } from '../components/note-card';
+import { PromptBanner } from '../components/prompt-banner';
 import { RefreshBar } from '../components/refresh-bar';
 import { ApiError, api } from '../lib/api';
 import { usePagedNotes } from '../lib/use-paged-notes';
@@ -37,6 +38,8 @@ export function WallPage() {
           {meError}
         </p>
       )}
+
+      <PromptBanner />
 
       {me && (
         <Composer

@@ -3,6 +3,7 @@ import { LocationProvider } from 'preact-iso';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Composer } from '../../src/client/components/composer';
 import { NoteCard } from '../../src/client/components/note-card';
+import { PromptBanner } from '../../src/client/components/prompt-banner';
 import { ArchivePage } from '../../src/client/pages/archive-page';
 import { WallPage } from '../../src/client/pages/wall-page';
 import type { Me, ViewNote } from '../../src/shared/types';
@@ -256,6 +257,27 @@ describe('Menu quản trị trên thẻ note', () => {
   });
 });
 
+describe('PromptBanner', () => {
+  it('có câu hỏi → hiện banner và bộ đếm', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json(200, { prompt: 'Món ăn trưa yêu thích?', stats: { notes: 1234, contributors: 18 } }),
+    );
+    render(<PromptBanner />);
+    const banner = await screen.findByRole('region', { name: 'Câu hỏi của tuần' });
+    expect(banner.textContent).toContain('Món ăn trưa yêu thích?');
+    expect(screen.getByText(/người đã góp mặt/).textContent).toBe('1.234 tờ · 18 người đã góp mặt');
+  });
+
+  it('chưa đặt câu hỏi → không có banner, vẫn có bộ đếm', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      json(200, { prompt: null, stats: { notes: 0, contributors: 0 } }),
+    );
+    render(<PromptBanner />);
+    await screen.findByText(/người đã góp mặt/);
+    expect(screen.queryByRole('region', { name: 'Câu hỏi của tuần' })).toBeNull();
+  });
+});
+
 describe('WallPage', () => {
   it('trống → lời mời viết note đầu tiên', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>
@@ -427,6 +449,7 @@ describe('Làm mới tường', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       if (url === '/api/me') return json(200, me);
+      if (url === '/api/meta') return json(200, { prompt: null, stats: null });
       wallCalls++;
       return json(200, {
         pinned: [],

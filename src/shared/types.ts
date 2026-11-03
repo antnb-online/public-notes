@@ -42,6 +42,9 @@ export type MeAccount = {
 
 export type Me = { nickname: string; avatar_color: string; account: MeAccount | null };
 
+/** GET /api/meta: câu hỏi tuần đang hiệu lực và bộ đếm. */
+export type Meta = { prompt: string | null; stats: { notes: number; contributors: number } };
+
 /** Kết quả POST /api/notes. */
 export type CreatedNote = Pick<ViewNote, 'id' | 'body' | 'color' | 'created_at'> & {
   image_status: 'none' | 'pending' | 'approved';
