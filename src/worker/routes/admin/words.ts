@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
-import { graphemeLength } from '../../../shared/text';
+import { WORD_MAX } from '../../../shared/constants';
+import { graphemeLength, normalizeWord } from '../../../shared/text';
 import { vnStartOfDay } from '../../../shared/vn-date';
 import type { AppEnv } from '../../index';
 import { audit } from '../../lib/audit';
@@ -7,17 +8,12 @@ import { bannedMatcher } from '../../lib/banned-words';
 
 // Sửa từ cấm và câu hỏi tuần (T29).
 
-const WORD_MAX = 50;
 const IMPORT_MAX = 1000;
 // D1 giới hạn 100 tham số mỗi câu lệnh → chèn theo từng nhóm 100 từ.
 const CHUNK = 100;
 const PROMPT_MAX = 200;
 
 const fail = (code: string, message: string) => ({ error: { code, message } });
-
-/** Chuẩn hoá giống lúc so khớp: NFC, chữ thường, gộp khoảng trắng. */
-const normalizeWord = (raw: string) =>
-  raw.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 
 export const adminWords = new Hono<AppEnv>()
   .get('/', async (c) => {

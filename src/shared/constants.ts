@@ -22,3 +22,6 @@ export const PASSWORD_MIN = 10;
 /** Ghim thông báo: hạn tối đa (ngày, tính cả hôm nay là ngày 0) và số ghim cùng lúc (T23). */
 export const PIN_MAX_DAYS = 30;
 export const PINS_MAX = 3;
+
+/** Độ dài tối đa một từ/cụm từ cấm (grapheme), dùng ở trang admin và script nhập (T29, T33). */
+export const WORD_MAX = 50;
