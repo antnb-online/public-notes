@@ -3,6 +3,7 @@ import { COMMENT_MAX } from '../../shared/constants';
 import { graphemeLength } from '../../shared/text';
 import type { ViewComment } from '../../shared/types';
 import type { AppEnv } from '../index';
+import { BANNED, bannedMatcher } from '../lib/banned-words';
 import { NOTE_CLOSED, NOTE_MISSING, noteAccess } from '../lib/notes';
 
 type CommentRow = {
@@ -70,6 +71,7 @@ export const comments = new Hono<AppEnv>()
     const body = input.body.normalize('NFC').trim();
     const length = graphemeLength(body);
     if (length === 0 || length > COMMENT_MAX) return tooLong();
+    if ((await bannedMatcher(c.env.DB))(body)) return c.json(BANNED, 422);
 
     const access = await noteAccess(c.env.DB, noteId, deviceId);
     if (access === 'missing') return c.json(NOTE_MISSING, 404);

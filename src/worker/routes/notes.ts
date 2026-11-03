@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { NOTE_COLORS, NOTE_MAX, NOTES_PER_HOUR, type NoteColor } from '../../shared/constants';
 import { graphemeLength } from '../../shared/text';
 import type { AppEnv } from '../index';
+import { BANNED, bannedMatcher } from '../lib/banned-words';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -32,6 +33,8 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
   if (length > NOTE_MAX || (length === 0 && !imageKey)) return tooLong();
 
   const db = c.env.DB;
+  if (body && (await bannedMatcher(db))(body)) return c.json(BANNED, 422);
+
   const deviceId = c.get('deviceId');
   if (imageKey) {
     const image = await db
