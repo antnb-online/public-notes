@@ -412,3 +412,7 @@ main input {
   margin-top: 6px;
   padding: 8px;
 }
+
+.note-foot .report {
+  font-size: 0.85em;
+}

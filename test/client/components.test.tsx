@@ -142,6 +142,27 @@ describe('NoteCard', () => {
     await waitFor(() => expect(button.getAttribute('aria-pressed')).toBe('false'));
     expect(button.textContent).toContain('2');
   });
+
+  it('báo cáo: hỏi xác nhận, gửi rồi khoá nút; note của mình hay lưu trữ thì không có nút', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(200, { reported: true }));
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    render(<NoteCard note={note()} />);
+    const button = screen.getByRole('button', { name: /Báo cáo/ });
+    fireEvent.click(button);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    expect(confirmSpy).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(button.textContent).toBe('Đã báo cáo'));
+    expect(fetchSpy).toHaveBeenCalledWith('/api/notes/n1/reports', { method: 'POST' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+
+    render(<NoteCard note={note({ mine: true })} />);
+    expect(screen.queryByRole('button', { name: /Báo cáo/ })).toBeNull();
+    cleanup();
+    render(<NoteCard note={note()} readOnly />);
+    expect(screen.queryByRole('button', { name: /Báo cáo/ })).toBeNull();
+  });
 });
 
 describe('WallPage', () => {

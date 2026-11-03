@@ -57,6 +57,8 @@ export const api = {
     request<{ hearts: number; hearted_by_me: boolean }>(`/notes/${noteId}/reactions`, {
       method: on ? 'POST' : 'DELETE',
     }),
+  report: (noteId: string) =>
+    request<{ reported: true }>(`/notes/${noteId}/reports`, { method: 'POST' }),
   comments: (noteId: string) => request<{ comments: ViewComment[] }>(`/notes/${noteId}/comments`),
   addComment: (noteId: string, body: string) =>
     request<ViewComment>(`/notes/${noteId}/comments`, sendJson('POST', { body })),

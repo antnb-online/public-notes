@@ -10,6 +10,7 @@ import { comments } from './routes/comments';
 import { images } from './routes/images';
 import { notes } from './routes/notes';
 import { reactions } from './routes/reactions';
+import { reports } from './routes/reports';
 import { wall } from './routes/wall';
 
 export type AppEnv = { Bindings: Env; Variables: { deviceId: string } };
@@ -23,6 +24,7 @@ app.route('/me', me);
 app.route('/notes', notes);
 app.route('/notes', reactions);
 app.route('/notes', comments);
+app.route('/notes', reports);
 app.route('/wall', wall);
 app.route('/archive', archive);
 app.route('/images', images);

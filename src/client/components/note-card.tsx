@@ -15,6 +15,7 @@ export function NoteCard({ note, readOnly = false }: { note: ViewNote; readOnly?
   const [commentCount, setCommentCount] = useState(note.comments);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
+  const [reported, setReported] = useState(false);
 
   async function toggleHeart() {
     const before = heart;
@@ -27,6 +28,17 @@ export function NoteCard({ note, readOnly = false }: { note: ViewNote; readOnly?
       setHeart({ on: res.hearted_by_me, count: res.hearts });
     } catch (err) {
       setHeart(before);
+      setError((err as ApiError).message);
+    }
+  }
+
+  async function report() {
+    if (!window.confirm('Báo cáo note này là không phù hợp?')) return;
+    setError('');
+    try {
+      await api.report(note.id);
+      setReported(true);
+    } catch (err) {
       setError((err as ApiError).message);
     }
   }
@@ -64,6 +76,11 @@ export function NoteCard({ note, readOnly = false }: { note: ViewNote; readOnly?
           💬 {commentCount}
         </button>
         <span class="muted time">{formatRelative(note.created_at)}</span>
+        {!readOnly && !note.mine && (
+          <button type="button" class="report" disabled={reported} onClick={report}>
+            {reported ? 'Đã báo cáo' : '⚑ Báo cáo'}
+          </button>
+        )}
       </footer>
       {error && (
         <p role="alert" class="error">
