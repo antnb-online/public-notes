@@ -232,6 +232,30 @@ describe('NoteCard', () => {
   });
 });
 
+describe('Menu quản trị trên thẻ note', () => {
+  const boss = { display_name: 'Sếp', role: 'super_admin', must_change_password: false } as const;
+
+  it('chỉ super admin thấy; ẩn note hỏi xác nhận rồi thay thẻ bằng thông báo', async () => {
+    render(<NoteCard note={note()} account={{ ...boss, role: 'identified' }} />);
+    expect(screen.queryByLabelText('Quản trị')).toBeNull();
+    cleanup();
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(200, { ok: true }));
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    render(<NoteCard note={note({ image_url: '/api/images/k' })} account={boss} />);
+    fireEvent.click(screen.getByLabelText('Quản trị'));
+    fireEvent.click(screen.getByRole('button', { name: 'Xoá ảnh' }));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Xoá ảnh' }));
+    await waitFor(() => expect(screen.queryByAltText('Ảnh đính kèm')).toBeNull());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/admin/notes/n1/image/delete', { method: 'POST' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ẩn note' }));
+    expect(await screen.findByText('Đã ẩn note.')).toBeTruthy();
+    expect(fetchSpy).toHaveBeenCalledWith('/api/admin/notes/n1/hide', { method: 'POST' });
+  });
+});
+
 describe('WallPage', () => {
   it('trống → lời mời viết note đầu tiên', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) =>

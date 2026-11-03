@@ -72,6 +72,7 @@ export const api = {
     request<{ ok: true }>(`/admin/reports/${id}/${restore ? 'restore' : 'delete'}`, {
       method: 'POST',
     }),
+  moderate: (path: string) => request<{ ok: true }>(`/admin/${path}`, { method: 'POST' }),
   decideImage: (key: string, approve: boolean) =>
     request<{ ok: true }>(`/admin/images/${key}/${approve ? 'approve' : 'reject'}`, {
       method: 'POST',

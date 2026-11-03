@@ -4,16 +4,18 @@ import { graphemeLength } from '../../shared/text';
 import type { MeAccount, ViewComment } from '../../shared/types';
 import { ApiError, api } from '../lib/api';
 import { formatRelative } from '../lib/relative-time';
+import { AdminMenu } from './admin-menu';
 import { Byline } from './byline';
 
 type Props = {
   noteId: string;
   readOnly: boolean;
   onAdded: () => void;
+  onRemoved?: () => void;
   account?: MeAccount | null;
 };
 
-export function Comments({ noteId, readOnly, onAdded, account = null }: Props) {
+export function Comments({ noteId, readOnly, onAdded, onRemoved, account = null }: Props) {
   const [items, setItems] = useState<ViewComment[] | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -28,6 +30,12 @@ export function Comments({ noteId, readOnly, onAdded, account = null }: Props) {
   }, [noteId]);
 
   const length = graphemeLength(text.trim());
+
+  const remove = (id: string, action: 'hide' | 'delete') =>
+    api.moderate(`comments/${id}/${action}`).then(() => {
+      setItems((list) => list!.filter((c) => c.id !== id));
+      onRemoved?.();
+    });
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -54,6 +62,22 @@ export function Comments({ noteId, readOnly, onAdded, account = null }: Props) {
           <li key={c.id}>
             <Byline nickname={c.nickname} avatarColor={c.avatar_color} author={c.author} />
             <span class="muted"> · {formatRelative(c.created_at)}</span>
+            {account?.role === 'super_admin' && (
+              <AdminMenu
+                actions={[
+                  {
+                    label: 'Ẩn bình luận',
+                    confirm: 'Ẩn bình luận này?',
+                    run: () => remove(c.id, 'hide'),
+                  },
+                  {
+                    label: 'Xoá bình luận',
+                    confirm: 'Xoá bình luận này? Không khôi phục được.',
+                    run: () => remove(c.id, 'delete'),
+                  },
+                ]}
+              />
+            )}
             <p class="comment-body">{c.body}</p>
           </li>
         ))}

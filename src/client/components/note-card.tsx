@@ -4,6 +4,7 @@ import { PAPER_COLORS, TEXT_COLOR } from '../config';
 import { ApiError, api } from '../lib/api';
 import { formatRelative } from '../lib/relative-time';
 import { tiltFor } from '../lib/tilt';
+import { AdminMenu } from './admin-menu';
 import { Byline } from './byline';
 import { Comments } from './comments';
 
@@ -21,6 +22,10 @@ export function NoteCard({ note, readOnly = false, account = null }: Props) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
   const [reported, setReported] = useState(false);
+  // Sau thao tác quản trị: note rời tường (ẩn/xoá), hoặc ảnh bị gỡ.
+  const [removed, setRemoved] = useState<string | null>(null);
+  const [imageUrl, setImageUrl] = useState(note.image_url);
+  const isAdmin = account?.role === 'super_admin';
 
   async function toggleHeart() {
     const before = heart;
@@ -48,6 +53,14 @@ export function NoteCard({ note, readOnly = false, account = null }: Props) {
     }
   }
 
+  if (removed) {
+    return (
+      <article class="note removed">
+        <p class="muted">{removed}</p>
+      </article>
+    );
+  }
+
   return (
     <article
       class={note.pinned ? 'note pinned' : 'note'}
@@ -60,11 +73,37 @@ export function NoteCard({ note, readOnly = false, account = null }: Props) {
       <header class="note-head">
         <Byline nickname={note.nickname} avatarColor={note.avatar_color} author={note.author} />
         {note.pinned && <span class="pin">📌 Ghim</span>}
+        {isAdmin && (
+          <AdminMenu
+            actions={[
+              {
+                label: 'Ẩn note',
+                confirm: 'Ẩn note này khỏi tường?',
+                run: () =>
+                  api.moderate(`notes/${note.id}/hide`).then(() => setRemoved('Đã ẩn note.')),
+              },
+              {
+                label: 'Xoá note',
+                confirm: 'Xoá note này? Không khôi phục được.',
+                run: () =>
+                  api.moderate(`notes/${note.id}/delete`).then(() => setRemoved('Đã xoá note.')),
+              },
+              ...(imageUrl
+                ? [
+                    {
+                      label: 'Xoá ảnh',
+                      confirm: 'Xoá ảnh của note này? Không khôi phục được.',
+                      run: () =>
+                        api.moderate(`notes/${note.id}/image/delete`).then(() => setImageUrl(null)),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        )}
       </header>
       {note.body && <p class="note-body">{note.body}</p>}
-      {note.image_url && (
-        <img class="note-image" src={note.image_url} alt="Ảnh đính kèm" loading="lazy" />
-      )}
+      {imageUrl && <img class="note-image" src={imageUrl} alt="Ảnh đính kèm" loading="lazy" />}
       {note.image_label && <p class="label">{IMAGE_LABELS[note.image_label]}</p>}
       <footer class="note-foot">
         <button
@@ -105,6 +144,7 @@ export function NoteCard({ note, readOnly = false, account = null }: Props) {
           readOnly={readOnly}
           account={account}
           onAdded={() => setCommentCount((n) => n + 1)}
+          onRemoved={() => setCommentCount((n) => n - 1)}
         />
       )}
     </article>

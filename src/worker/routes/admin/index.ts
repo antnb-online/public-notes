@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { AppEnv } from '../../index';
 import { requireAdmin } from '../../middleware/require-admin';
 import { adminImages } from './images';
+import { adminModeration } from './moderation';
 import { REPORT_QUEUE_SQL, adminReports } from './reports';
 
 // /api/admin/*: chỉ super admin. Không route nào trả device_id (chỉ biệt danh).
@@ -19,4 +20,5 @@ export const admin = new Hono<AppEnv>()
     return c.json(row);
   })
   .route('/images', adminImages)
-  .route('/reports', adminReports);
+  .route('/reports', adminReports)
+  .route('/', adminModeration);

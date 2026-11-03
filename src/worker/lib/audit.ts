@@ -6,11 +6,21 @@ export function audit(
   action: string,
   targetType: string,
   targetId: string,
+  { onlyIfChanged = false } = {},
 ) {
+  // onlyIfChanged: chỉ ghi khi câu lệnh ngay trước trong batch thật sự đổi dòng nào đó.
   return db
     .prepare(
       `INSERT INTO audit_log (id, account_id, action, target_type, target_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+       SELECT ?, ?, ?, ?, ?, ? WHERE ? = 0 OR changes() > 0`,
     )
-    .bind(crypto.randomUUID(), accountId, action, targetType, targetId, Date.now());
+    .bind(
+      crypto.randomUUID(),
+      accountId,
+      action,
+      targetType,
+      targetId,
+      Date.now(),
+      onlyIfChanged ? 1 : 0,
+    );
 }
