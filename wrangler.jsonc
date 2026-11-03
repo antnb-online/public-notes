@@ -2,6 +2,7 @@
 // Ảnh lưu trong KV (IMAGES, D15). Cron 17:05 UTC = 00:05 giờ VN (D08).
 // database_id / id KV: env dev đã có id thật; prod và gốc (chạy local) còn id tạm.
 // Cổng mật khẩu chung (D14): GATE_SECRET, SHARED_PASSWORD_HASH là secret (`wrangler secret put`), local trong .dev.vars.
+// Tắt Workers Logs (không lưu log request lên Cloudflare, T32); gỡ lỗi bằng `wrangler tail`.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "wall-of-notes",
@@ -27,6 +28,7 @@
     { "name": "GATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
   ],
   "vars": { "GATE_MODE": "verify" },
+  "observability": { "enabled": false },
   "env": {
     "dev": {
       "name": "wall-of-notes-dev",
@@ -46,6 +48,7 @@
         { "name": "GATE_LIMITER", "namespace_id": "4801", "simple": { "limit": 5, "period": 60 } },
       ],
       "vars": { "GATE_MODE": "verify" },
+      "observability": { "enabled": false },
     },
     "prod": {
       "name": "wall-of-notes",
@@ -65,6 +68,7 @@
         { "name": "GATE_LIMITER", "namespace_id": "4802", "simple": { "limit": 5, "period": 60 } },
       ],
       "vars": { "GATE_MODE": "verify" },
+      "observability": { "enabled": false },
     },
   },
 }

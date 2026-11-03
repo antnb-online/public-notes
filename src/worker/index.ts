@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
 import { scheduled } from './cron';
 import { device } from './middleware/device';
 import { requireGate } from './middleware/gate';
@@ -24,6 +25,14 @@ export type AppEnv = {
 
 const app = new Hono<AppEnv>().basePath('/api');
 
+// Header bảo mật cho mọi phản hồi API (T31); SPA đặt trong public/_headers.
+app.use(
+  '*',
+  secureHeaders({
+    contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+    xFrameOptions: 'DENY',
+  }),
+);
 app.use('*', checkOrigin, requireGate, session, device);
 
 app.route('/gate', gate);

@@ -1,0 +1,8 @@
+# Header bảo mật cho SPA (Static Assets, T31). /api/* đặt header trong Worker (secureHeaders).
+# Dev (`npm run dev`) không áp file này; production và `vite preview` có áp.
+/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
