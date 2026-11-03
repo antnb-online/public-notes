@@ -5,7 +5,10 @@ import type { Me } from '../../../shared/types';
 import { Page, Topbar } from '../../components/layout';
 import { ApiError, api } from '../../lib/api';
 
-const TABS = [{ href: '/admin', label: 'Tổng quan' }];
+const TABS = [
+  { href: '/admin', label: 'Tổng quan' },
+  { href: '/admin/anh', label: 'Ảnh chờ duyệt' },
+];
 
 /** Khung trang quản trị: chỉ super admin (server cũng chặn mọi /api/admin/*). */
 export function AdminLayout({ children }: { children: ComponentChildren }) {

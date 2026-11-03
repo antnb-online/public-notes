@@ -69,8 +69,8 @@ export const images = new Hono<AppEnv>()
   })
   .get('/:key', async (c) => {
     const key = c.req.param('key');
-    // Xem được nếu: chính thiết bị tải lên, hoặc ảnh đã duyệt của một note người xem được thấy.
-    // (Super admin xem ảnh pending — thêm ở T25.)
+    // Xem được nếu: chính thiết bị tải lên, ảnh đã duyệt của một note người xem được thấy,
+    // hoặc người xem là super admin (để duyệt ảnh).
     const row = await c.env.DB.prepare(
       `SELECT i.device_id = ?1 AS mine,
          (n.image_key = i.key AND n.image_status = 'approved' AND ${NOTE_VISIBLE_SQL}) AS shared
@@ -79,7 +79,8 @@ export const images = new Hono<AppEnv>()
     )
       .bind(c.get('deviceId'), key)
       .first<{ mine: number; shared: number | null }>();
-    if (!row || (row.mine !== 1 && row.shared !== 1)) return c.json(notFound, 404);
+    const admin = c.get('account')?.role === 'super_admin';
+    if (!row || (row.mine !== 1 && row.shared !== 1 && !admin)) return c.json(notFound, 404);
 
     const stored = await c.env.IMAGES.getWithMetadata<{ mime: string }>(key, 'arrayBuffer');
     if (!stored.value || !stored.metadata) return c.json(notFound, 404);

@@ -9,6 +9,14 @@ import type {
 } from '../../shared/types';
 
 export type AdminSummary = { pending_images: number; reported_notes: number };
+export type PendingImage = {
+  key: string;
+  note_id: string;
+  body: string;
+  created_at: number;
+  author: string;
+  url: string;
+};
 
 /** Lỗi API với thông điệp tiếng Việt từ server (hoặc thông điệp chung khi mất mạng). */
 export class ApiError extends Error {
@@ -49,6 +57,11 @@ const sendJson = (method: string, data: unknown): RequestInit => ({
 export const api = {
   me: () => request<Me>('/me'),
   adminSummary: () => request<AdminSummary>('/admin/summary'),
+  adminImages: () => request<{ images: PendingImage[] }>('/admin/images'),
+  decideImage: (key: string, approve: boolean) =>
+    request<{ ok: true }>(`/admin/images/${key}/${approve ? 'approve' : 'reject'}`, {
+      method: 'POST',
+    }),
   login: (username: string, password: string) =>
     request<MeAccount>('/login', sendJson('POST', { username, password })),
   logout: () => request<null>('/logout', { method: 'POST' }),

@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { LocationProvider } from 'preact-iso';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminHome } from '../../src/client/pages/admin/admin-home';
+import { AdminImages } from '../../src/client/pages/admin/admin-images';
 import type { Me } from '../../src/shared/types';
 
 const json = (status: number, body: unknown) =>
@@ -48,7 +49,40 @@ describe('AdminHome', () => {
   it('super admin thấy tổng quan', async () => {
     mockApi('super_admin');
     renderAdmin();
-    expect((await screen.findByText(/Ảnh chờ duyệt/)).textContent).toBe('Ảnh chờ duyệt: 2');
+    expect((await screen.findByText(/Ảnh chờ duyệt:/)).textContent).toBe('Ảnh chờ duyệt: 2');
     expect(screen.getByRole('link', { name: 'Quản trị' })).toBeTruthy();
+  });
+});
+
+describe('AdminImages', () => {
+  it('duyệt bỏ mục khỏi hàng đợi; từ chối hỏi xác nhận trước', async () => {
+    const image = (key: string) => ({
+      key,
+      note_id: `n-${key}`,
+      body: `chữ ${key}`,
+      created_at: Date.now(),
+      author: 'Cáo Vàng',
+      url: `/api/images/${key}`,
+    });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/me') return json(200, me('super_admin'));
+      if (url === '/api/admin/images') return json(200, { images: [image('a'), image('b')] });
+      return json(200, { ok: true });
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(
+      <LocationProvider>
+        <AdminImages />
+      </LocationProvider>,
+    );
+    await screen.findByText('chữ a');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Duyệt' })[0]!);
+    await waitFor(() => expect(screen.queryByText('chữ a')).toBeNull());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/admin/images/a/approve', { method: 'POST' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Từ chối' }));
+    expect(screen.getByText('chữ b')).toBeTruthy();
+    expect(fetchSpy).not.toHaveBeenCalledWith('/api/admin/images/b/reject', expect.anything());
   });
 });

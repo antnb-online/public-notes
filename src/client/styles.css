@@ -447,3 +447,24 @@ button.link {
   background: var(--ink);
   color: #fff;
 }
+
+.admin-list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-item {
+  display: grid;
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.admin-item img {
+  width: 100%;
+  border-radius: 4px;
+}
