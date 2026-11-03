@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { PNG_1X1, RUN, newDevice, noteCard, postNote, postNoteApi } from './helpers';
+import { PNG_1X1, RUN, newDevice, noteCard, postNote, postNoteApi, wallNotes } from './helpers';
 
 test('đăng note, thả tim và bình luận giữa hai thiết bị', async ({ browser }) => {
   const text = `${RUN} chào cả nhà`;
   const a = await newDevice(browser);
   await postNote(a.page, text);
-  await expect(a.page.locator('article.note .note-body').first()).toHaveText(text);
+  // Chỉ xét phần note thường: D1 local dùng chung có thể có thông báo ghim ở trên.
+  await expect(wallNotes(a.page).locator('.note-body').first()).toHaveText(text);
 
   const b = await newDevice(browser);
   const card = noteCard(b.page, text);
@@ -96,10 +97,10 @@ test('cuộn xuống cuối tường thì nạp trang tiếp theo', async ({ bro
 
   const reader = await newDevice(browser);
   await expect(noteCard(reader.page, `${RUN}-seed-29`)).toBeVisible();
-  await expect(reader.page.locator('article.note')).toHaveCount(30);
+  await expect(wallNotes(reader.page)).toHaveCount(30);
   await expect(noteCard(reader.page, `${RUN}-old`)).toHaveCount(0);
 
-  await reader.page.locator('article.note').last().scrollIntoViewIfNeeded();
+  await wallNotes(reader.page).last().scrollIntoViewIfNeeded();
   await reader.page.mouse.wheel(0, 100_000);
   await expect(noteCard(reader.page, `${RUN}-old`)).toBeVisible();
 

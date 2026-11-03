@@ -35,3 +35,7 @@ export async function postNoteApi(request: APIRequestContext, body: string) {
   });
   expect(res.status(), await res.text()).toBe(201);
 }
+
+/** Thẻ note thường trên tường (không gồm thông báo ghim). */
+export const wallNotes = (page: Page) =>
+  page.getByRole('region', { name: 'Tường note' }).locator('article.note');
