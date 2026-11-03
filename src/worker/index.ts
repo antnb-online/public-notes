@@ -7,6 +7,7 @@ import { type Account, session } from './middleware/session';
 import { auth } from './routes/auth';
 import { gate } from './routes/gate';
 import { me } from './routes/me';
+import { admin } from './routes/admin';
 import { archive } from './routes/archive';
 import { comments } from './routes/comments';
 import { images } from './routes/images';
@@ -34,6 +35,7 @@ app.route('/notes', reports);
 app.route('/wall', wall);
 app.route('/archive', archive);
 app.route('/images', images);
+app.route('/admin', admin);
 app.get('/health', (c) => c.json({ ok: true }));
 
 app.notFound((c) =>

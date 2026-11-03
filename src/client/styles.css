@@ -429,3 +429,21 @@ button.link {
 .named {
   font-size: 0.9em;
 }
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 16px;
+}
+
+.admin-tabs a {
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--ink);
+}
+
+.admin-tabs a[aria-current='page'] {
+  background: var(--ink);
+  color: #fff;
+}

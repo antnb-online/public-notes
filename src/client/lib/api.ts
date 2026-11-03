@@ -8,6 +8,8 @@ import type {
   WallPage,
 } from '../../shared/types';
 
+export type AdminSummary = { pending_images: number; reported_notes: number };
+
 /** Lỗi API với thông điệp tiếng Việt từ server (hoặc thông điệp chung khi mất mạng). */
 export class ApiError extends Error {
   constructor(
@@ -46,6 +48,7 @@ const sendJson = (method: string, data: unknown): RequestInit => ({
 
 export const api = {
   me: () => request<Me>('/me'),
+  adminSummary: () => request<AdminSummary>('/admin/summary'),
   login: (username: string, password: string) =>
     request<MeAccount>('/login', sendJson('POST', { username, password })),
   logout: () => request<null>('/logout', { method: 'POST' }),

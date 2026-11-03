@@ -1,5 +1,6 @@
 import { LocationProvider, Route, Router } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
+import { AdminHome } from './pages/admin/admin-home';
 import { ArchivePage } from './pages/archive-page';
 import { GatePage } from './pages/gate-page';
 import { LoginPage } from './pages/login-page';
@@ -26,6 +27,7 @@ export function App() {
         <Route path="/luu-tru" component={ArchivePage} />
         <Route path="/dang-nhap" component={LoginPage} />
         <Route path="/doi-mat-khau" component={PasswordPage} />
+        <Route path="/admin" component={AdminHome} />
         <Route default component={WallPage} />
       </Router>
     </LocationProvider>

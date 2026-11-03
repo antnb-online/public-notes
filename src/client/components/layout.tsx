@@ -33,7 +33,9 @@ export function Topbar({ me }: { me?: Me | null }) {
           {me.account ? (
             <>
               {' '}
-              · <strong>{me.account.display_name}</strong> <a href="/doi-mat-khau">Đổi mật khẩu</a>{' '}
+              · <strong>{me.account.display_name}</strong>{' '}
+              {me.account.role === 'super_admin' && <a href="/admin">Quản trị</a>}{' '}
+              <a href="/doi-mat-khau">Đổi mật khẩu</a>{' '}
               <button type="button" class="link" onClick={logout}>
                 Đăng xuất
               </button>
