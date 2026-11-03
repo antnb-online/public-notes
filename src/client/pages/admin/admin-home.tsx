@@ -32,7 +32,7 @@ function Summary() {
         Ảnh chờ duyệt: <strong>{summary.pending_images}</strong>
       </li>
       <li>
-        Note bị tự ẩn do báo cáo: <strong>{summary.reported_notes}</strong>
+        Note bị báo cáo chờ xử lý: <strong>{summary.reported_notes}</strong>
       </li>
     </ul>
   );

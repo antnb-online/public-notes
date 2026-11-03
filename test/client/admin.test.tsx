@@ -3,6 +3,7 @@ import { LocationProvider } from 'preact-iso';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdminHome } from '../../src/client/pages/admin/admin-home';
 import { AdminImages } from '../../src/client/pages/admin/admin-images';
+import { AdminReports } from '../../src/client/pages/admin/admin-reports';
 import type { Me } from '../../src/shared/types';
 
 const json = (status: number, body: unknown) =>
@@ -84,5 +85,42 @@ describe('AdminImages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Từ chối' }));
     expect(screen.getByText('chữ b')).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalledWith('/api/admin/images/b/reject', expect.anything());
+  });
+});
+
+describe('AdminReports', () => {
+  it('ghim hiện "Bỏ qua báo cáo"; khôi phục bỏ mục khỏi hàng đợi; xoá hỏi xác nhận', async () => {
+    const reported = (id: string, pinned: boolean) => ({
+      id,
+      body: `chữ ${id}`,
+      created_at: Date.now(),
+      author: 'Cáo Vàng',
+      pinned,
+      reports: 3,
+      image_url: null,
+    });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/me') return json(200, me('super_admin'));
+      if (url === '/api/admin/reports') {
+        return json(200, { notes: [reported('a', false), reported('b', true)] });
+      }
+      return json(200, { ok: true });
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(
+      <LocationProvider>
+        <AdminReports />
+      </LocationProvider>,
+    );
+    await screen.findByText('chữ a');
+    expect(screen.getByRole('button', { name: 'Bỏ qua báo cáo' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Khôi phục' }));
+    await waitFor(() => expect(screen.queryByText('chữ a')).toBeNull());
+    expect(fetchSpy).toHaveBeenCalledWith('/api/admin/reports/a/restore', { method: 'POST' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xoá' }));
+    expect(screen.getByText('chữ b')).toBeTruthy();
+    expect(fetchSpy).not.toHaveBeenCalledWith('/api/admin/reports/b/delete', expect.anything());
   });
 });

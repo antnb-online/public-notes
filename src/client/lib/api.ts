@@ -9,6 +9,15 @@ import type {
 } from '../../shared/types';
 
 export type AdminSummary = { pending_images: number; reported_notes: number };
+export type ReportedNote = {
+  id: string;
+  body: string;
+  created_at: number;
+  author: string;
+  pinned: boolean;
+  reports: number;
+  image_url: string | null;
+};
 export type PendingImage = {
   key: string;
   note_id: string;
@@ -58,6 +67,11 @@ export const api = {
   me: () => request<Me>('/me'),
   adminSummary: () => request<AdminSummary>('/admin/summary'),
   adminImages: () => request<{ images: PendingImage[] }>('/admin/images'),
+  adminReports: () => request<{ notes: ReportedNote[] }>('/admin/reports'),
+  decideReport: (id: string, restore: boolean) =>
+    request<{ ok: true }>(`/admin/reports/${id}/${restore ? 'restore' : 'delete'}`, {
+      method: 'POST',
+    }),
   decideImage: (key: string, approve: boolean) =>
     request<{ ok: true }>(`/admin/images/${key}/${approve ? 'approve' : 'reject'}`, {
       method: 'POST',

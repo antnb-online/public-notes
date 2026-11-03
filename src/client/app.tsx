@@ -2,6 +2,7 @@ import { LocationProvider, Route, Router } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
 import { AdminHome } from './pages/admin/admin-home';
 import { AdminImages } from './pages/admin/admin-images';
+import { AdminReports } from './pages/admin/admin-reports';
 import { ArchivePage } from './pages/archive-page';
 import { GatePage } from './pages/gate-page';
 import { LoginPage } from './pages/login-page';
@@ -30,6 +31,7 @@ export function App() {
         <Route path="/doi-mat-khau" component={PasswordPage} />
         <Route path="/admin" component={AdminHome} />
         <Route path="/admin/anh" component={AdminImages} />
+        <Route path="/admin/bao-cao" component={AdminReports} />
         <Route default component={WallPage} />
       </Router>
     </LocationProvider>
