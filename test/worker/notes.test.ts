@@ -1,6 +1,7 @@
 import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { NOTE_COLORS } from '../../src/shared/constants';
+import { createAccount, login } from '../helpers/accounts';
 import { deviceHeaders } from '../helpers/device';
 import { ORIGIN } from '../helpers/gate';
 
@@ -129,10 +130,68 @@ describe('POST /api/notes', () => {
     }
   });
 
-  it('as_identity bị bỏ qua: note vẫn ẩn danh', async () => {
+  it('chưa đăng nhập thì as_identity bị bỏ qua: note vẫn ẩn danh', async () => {
     const { headers } = await deviceHeaders();
     const note = (await (await postNote(headers, { body: 'x', as_identity: true })).json()) as Note;
     expect((await dbNote(note.id))!.author_account_id).toBeNull();
+  });
+
+  it('người định danh đăng mặc định ẩn danh: dòng D1 và ảnh không có gì trỏ tới tài khoản', async () => {
+    const { headers, deviceId } = await deviceHeaders();
+    const acc = await createAccount();
+    const authed = await login(headers, acc.username, acc.password);
+    const image_key = await insertImage(deviceId);
+    for (const payload of [
+      { body: 'mặc định', image_key },
+      { body: 'chuỗi', as_identity: 'true' },
+      { body: 'false', as_identity: false },
+    ]) {
+      const note = (await (await postNote(authed, payload)).json()) as Note;
+      const row = (await dbNote(note.id))!;
+      expect(row.author_account_id).toBeNull();
+      expect(JSON.stringify(row)).not.toContain(acc.id);
+    }
+    const image = await env.DB.prepare('SELECT * FROM images WHERE key = ?')
+      .bind(image_key)
+      .first();
+    expect(image).toMatchObject({ account_id: null });
+    expect((await dbNote((image as { note_id: string }).note_id))!.image_status).toBe('pending');
+  });
+
+  it('đăng với tên: lưu tác giả, ảnh duyệt ngay, người khác thấy tên kèm ✓', async () => {
+    const { headers, deviceId } = await deviceHeaders();
+    const viewer = await deviceHeaders();
+    const acc = await createAccount();
+    const authed = await login(headers, acc.username, acc.password);
+    const image_key = await insertImage(deviceId);
+    await env.IMAGES.put(image_key, new Uint8Array([1, 2, 3]), { metadata: { mime: 'image/png' } });
+
+    const res = await postNote(authed, { body: 'Thông báo', image_key, as_identity: true });
+    expect(res.status).toBe(201);
+    const note = (await res.json()) as Note;
+    expect(note.image_status).toBe('approved');
+    expect(await dbNote(note.id)).toMatchObject({
+      author_account_id: acc.id,
+      image_status: 'approved',
+    });
+    const image = await env.DB.prepare('SELECT account_id FROM images WHERE key = ?')
+      .bind(image_key)
+      .first<string>('account_id');
+    expect(image).toBe(acc.id);
+
+    const wall = (await (
+      await exports.default.fetch(`${ORIGIN}/api/wall`, { headers: viewer.headers })
+    ).json()) as { notes: Record<string, unknown>[] };
+    expect(wall.notes.find((n) => n.id === note.id)).toMatchObject({
+      nickname: null,
+      avatar_color: null,
+      author: { display_name: `Tên ${acc.username}`, verified: true },
+      image_url: `/api/images/${image_key}`,
+    });
+    const img = await exports.default.fetch(`${ORIGIN}/api/images/${image_key}`, {
+      headers: viewer.headers,
+    });
+    expect(img.status).toBe(200);
   });
 
   it('note thứ 11 trong 1 giờ → 429; note cũ hơn 1 giờ không tính', async () => {

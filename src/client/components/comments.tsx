@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'preact/hooks';
 import { COMMENT_MAX } from '../../shared/constants';
 import { graphemeLength } from '../../shared/text';
-import type { ViewComment } from '../../shared/types';
+import type { MeAccount, ViewComment } from '../../shared/types';
 import { ApiError, api } from '../lib/api';
 import { formatRelative } from '../lib/relative-time';
 import { Byline } from './byline';
 
-type Props = { noteId: string; readOnly: boolean; onAdded: () => void };
+type Props = {
+  noteId: string;
+  readOnly: boolean;
+  onAdded: () => void;
+  account?: MeAccount | null;
+};
 
-export function Comments({ noteId, readOnly, onAdded }: Props) {
+export function Comments({ noteId, readOnly, onAdded, account = null }: Props) {
   const [items, setItems] = useState<ViewComment[] | null>(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [named, setNamed] = useState(false);
 
   useEffect(() => {
     api
@@ -28,7 +34,7 @@ export function Comments({ noteId, readOnly, onAdded }: Props) {
     setBusy(true);
     setError('');
     try {
-      const comment = await api.addComment(noteId, text);
+      const comment = await api.addComment(noteId, text, named && account !== null);
       setItems((list) => [...(list ?? []), comment]);
       setText('');
       onAdded();
@@ -67,6 +73,16 @@ export function Comments({ noteId, readOnly, onAdded }: Props) {
             onInput={(e) => setText(e.currentTarget.value)}
           />
           <div class="row">
+            {account && (
+              <label class="named">
+                <input
+                  type="checkbox"
+                  checked={named}
+                  onChange={(e) => setNamed(e.currentTarget.checked)}
+                />{' '}
+                Đăng với tên
+              </label>
+            )}
             <span class={length > COMMENT_MAX ? 'counter over' : 'counter'}>
               {length}/{COMMENT_MAX}
             </span>

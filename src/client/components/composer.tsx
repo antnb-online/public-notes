@@ -18,6 +18,9 @@ export function Composer({ me, onCreated }: Props) {
   const [image, setImage] = useState<Image | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Mặc định ẩn danh, kể cả với người có tài khoản; chỉ đăng với tên khi chủ động chọn.
+  const [named, setNamed] = useState(false);
+  const asIdentity = named && me.account !== null;
 
   const preview = image?.preview;
   useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
@@ -47,13 +50,18 @@ export function Composer({ me, onCreated }: Props) {
         key = (await api.uploadImage(image.file)).key;
         setImage({ ...image, key });
       }
-      const created = await api.createNote({ body: text, color, image_key: key });
+      const created = await api.createNote({
+        body: text,
+        color,
+        image_key: key,
+        as_identity: asIdentity,
+      });
       onCreated({
         ...created,
         pinned: false,
-        nickname: me.nickname,
-        avatar_color: me.avatar_color,
-        author: null,
+        nickname: asIdentity ? null : me.nickname,
+        avatar_color: asIdentity ? null : me.avatar_color,
+        author: asIdentity ? { display_name: me.account!.display_name, verified: true } : null,
         image_url: key ? `/api/images/${key}` : null,
         image_label: created.image_status === 'pending' ? 'pending' : null,
         hearts: 0,
@@ -64,6 +72,7 @@ export function Composer({ me, onCreated }: Props) {
       setText('');
       setImage(null);
       setColor(randomColor());
+      setNamed(false);
     } catch (err) {
       setError((err as ApiError).message);
     } finally {
@@ -124,7 +133,19 @@ export function Composer({ me, onCreated }: Props) {
           Dán lên tường
         </button>
       </div>
-      {image && <p class="muted">Note ẩn danh có ảnh sẽ chờ duyệt trước khi mọi người thấy.</p>}
+      {me.account && (
+        <label class="named">
+          <input
+            type="checkbox"
+            checked={named}
+            onChange={(e) => setNamed(e.currentTarget.checked)}
+          />{' '}
+          Đăng với tên <strong>{me.account.display_name}</strong>
+        </label>
+      )}
+      {image && !asIdentity && (
+        <p class="muted">Note ẩn danh có ảnh sẽ chờ duyệt trước khi mọi người thấy.</p>
+      )}
       {error && (
         <p role="alert" class="error">
           {error}

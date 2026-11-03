@@ -6,7 +6,7 @@ import { BANNED, bannedMatcher } from '../lib/banned-words';
 
 const HOUR_MS = 60 * 60 * 1000;
 
-type NoteInput = { body?: unknown; color?: unknown; image_key?: unknown };
+type NoteInput = { body?: unknown; color?: unknown; image_key?: unknown; as_identity?: unknown };
 
 const fail = (code: string, message: string) => ({ error: { code, message } });
 
@@ -36,6 +36,8 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
   if (body && (await bannedMatcher(db))(body)) return c.json(BANNED, 422);
 
   const deviceId = c.get('deviceId');
+  // "Đăng với tên" chỉ khi người định danh chủ động chọn; mặc định ẩn danh (D25).
+  const authorId = input.as_identity === true ? (c.get('account')?.id ?? null) : null;
   if (imageKey) {
     const image = await db
       .prepare('SELECT 1 FROM images WHERE key = ? AND device_id = ? AND note_id IS NULL')
@@ -46,18 +48,21 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
 
   const id = crypto.randomUUID();
   const now = Date.now();
-  const imageStatus = imageKey ? 'pending' : 'none';
+  // Ảnh của note đăng với tên không cần duyệt (người định danh tự chịu trách nhiệm).
+  const imageStatus = !imageKey ? 'none' : authorId ? 'approved' : 'pending';
   // Kiểm giới hạn và ghi trong cùng một lệnh để request song song không lọt quá giới hạn.
   const [inserted] = await db.batch([
     db
       .prepare(
-        `INSERT INTO notes (id, device_id, body, color, image_key, image_status, created_at)
-         SELECT ?, ?, ?, ?, ?, ?, ?
+        `INSERT INTO notes (id, device_id, author_account_id, body, color, image_key, image_status,
+           created_at)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?
          WHERE (SELECT COUNT(*) FROM notes WHERE device_id = ? AND created_at > ?) < ?`,
       )
       .bind(
         id,
         deviceId,
+        authorId,
         body,
         color,
         imageKey,
@@ -69,9 +74,9 @@ export const notes = new Hono<AppEnv>().post('/', async (c) => {
       ),
     db
       .prepare(
-        'UPDATE images SET note_id = ? WHERE key = ? AND note_id IS NULL AND EXISTS (SELECT 1 FROM notes WHERE id = ?)',
+        'UPDATE images SET note_id = ?, account_id = ? WHERE key = ? AND note_id IS NULL AND EXISTS (SELECT 1 FROM notes WHERE id = ?)',
       )
-      .bind(id, imageKey, id),
+      .bind(id, authorId, imageKey, id),
   ]);
   if (inserted!.meta.changes !== 1) {
     return c.json(fail('rate_limited', 'Bạn đăng hơi nhanh, nghỉ chút rồi đăng tiếp nhé'), 429);

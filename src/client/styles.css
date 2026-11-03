@@ -425,3 +425,7 @@ button.link {
   color: inherit;
   text-decoration: underline;
 }
+
+.named {
+  font-size: 0.9em;
+}

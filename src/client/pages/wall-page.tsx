@@ -44,14 +44,22 @@ export function WallPage() {
 
       {pinned.length > 0 && (
         <section aria-label="Thông báo ghim">
-          <Masonry items={pinned} keyOf={(n) => n.id} render={(n) => <NoteCard note={n} />} />
+          <Masonry
+            items={pinned}
+            keyOf={(n) => n.id}
+            render={(n) => <NoteCard note={n} account={me?.account} />}
+          />
         </section>
       )}
 
       {empty && <p class="empty">Tường còn trống. Dán tờ note đầu tiên cho cả nhà nhé! ✍️</p>}
 
       <section aria-label="Tường note">
-        <Masonry items={notes} keyOf={(n) => n.id} render={(n) => <NoteCard note={n} />} />
+        <Masonry
+          items={notes}
+          keyOf={(n) => n.id}
+          render={(n) => <NoteCard note={n} account={me?.account} />}
+        />
       </section>
 
       <PagedFooter paging={paging} />

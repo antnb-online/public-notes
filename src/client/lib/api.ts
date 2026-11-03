@@ -58,8 +58,12 @@ export const api = {
     request<{ notes: ViewNote[]; next_cursor: string | null }>(
       cursor ? `/archive?cursor=${encodeURIComponent(cursor)}` : '/archive',
     ),
-  createNote: (data: { body: string; color: NoteColor; image_key?: string }) =>
-    request<CreatedNote>('/notes', sendJson('POST', data)),
+  createNote: (data: {
+    body: string;
+    color: NoteColor;
+    image_key?: string;
+    as_identity?: boolean;
+  }) => request<CreatedNote>('/notes', sendJson('POST', data)),
   uploadImage: (file: File) => {
     const form = new FormData();
     form.append('file', file);
@@ -72,6 +76,6 @@ export const api = {
   report: (noteId: string) =>
     request<{ reported: true }>(`/notes/${noteId}/reports`, { method: 'POST' }),
   comments: (noteId: string) => request<{ comments: ViewComment[] }>(`/notes/${noteId}/comments`),
-  addComment: (noteId: string, body: string) =>
-    request<ViewComment>(`/notes/${noteId}/comments`, sendJson('POST', { body })),
+  addComment: (noteId: string, body: string, as_identity = false) =>
+    request<ViewComment>(`/notes/${noteId}/comments`, sendJson('POST', { body, as_identity })),
 };

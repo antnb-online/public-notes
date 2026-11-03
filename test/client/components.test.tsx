@@ -85,6 +85,42 @@ describe('Composer', () => {
       hearts: 0,
     });
     expect(box.value).toBe('');
+    // Không có tài khoản → không có lựa chọn đăng với tên
+    expect(screen.queryByLabelText(/Đăng với tên/)).toBeNull();
+  });
+
+  it('người định danh: mặc định ẩn danh; tích "Đăng với tên" thì gửi as_identity và hiện tên', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () =>
+        json(201, { id: 'x', body: 'Hi', color: 'pink', image_status: 'none', created_at: 1 }),
+      );
+    const onCreated = vi.fn();
+    const named: Me = {
+      ...me,
+      account: { display_name: 'Chị Lan', role: 'identified', must_change_password: false },
+    };
+    render(<Composer me={named} onCreated={onCreated} />);
+    const box = screen.getByLabelText('Nội dung note');
+    const sent = (i: number) => JSON.parse(String(fetchSpy.mock.calls[i]![1]!.body));
+
+    fireEvent.input(box, { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dán lên tường' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+    expect(sent(0).as_identity).toBe(false);
+    expect(onCreated.mock.calls[0]![0]).toMatchObject({ author: null, nickname: 'Mèo Xanh' });
+
+    fireEvent.click(screen.getByLabelText(/Đăng với tên/));
+    fireEvent.input(box, { target: { value: 'Hi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Dán lên tường' }));
+    await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(2));
+    expect(sent(1).as_identity).toBe(true);
+    expect(onCreated.mock.calls[1]![0]).toMatchObject({
+      author: { display_name: 'Chị Lan', verified: true },
+      nickname: null,
+    });
+    // Đăng xong trở lại mặc định ẩn danh
+    expect((screen.getByLabelText(/Đăng với tên/) as HTMLInputElement).checked).toBe(false);
   });
 
   it('ảnh 6MB bị chặn ngay, không gọi server', () => {

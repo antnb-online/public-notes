@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import type { ViewNote } from '../../shared/types';
+import type { MeAccount, ViewNote } from '../../shared/types';
 import { PAPER_COLORS, TEXT_COLOR } from '../config';
 import { ApiError, api } from '../lib/api';
 import { formatRelative } from '../lib/relative-time';
@@ -9,8 +9,13 @@ import { Comments } from './comments';
 
 const IMAGE_LABELS = { pending: 'Đang chờ duyệt', rejected: 'Ảnh không được duyệt' };
 
-/** `readOnly`: note trong Lưu trữ — xem tim/bình luận, không thả tim hay bình luận thêm. */
-export function NoteCard({ note, readOnly = false }: { note: ViewNote; readOnly?: boolean }) {
+type Props = { note: ViewNote; readOnly?: boolean; account?: MeAccount | null };
+
+/**
+ * `readOnly`: note trong Lưu trữ — xem tim/bình luận, không thả tim hay bình luận thêm.
+ * `account`: tài khoản định danh của người xem (để bình luận "Đăng với tên").
+ */
+export function NoteCard({ note, readOnly = false, account = null }: Props) {
   const [heart, setHeart] = useState({ on: note.hearted_by_me, count: note.hearts });
   const [commentCount, setCommentCount] = useState(note.comments);
   const [open, setOpen] = useState(false);
@@ -98,6 +103,7 @@ export function NoteCard({ note, readOnly = false }: { note: ViewNote; readOnly?
         <Comments
           noteId={note.id}
           readOnly={readOnly}
+          account={account}
           onAdded={() => setCommentCount((n) => n + 1)}
         />
       )}

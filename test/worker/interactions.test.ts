@@ -1,5 +1,6 @@
 import { env, exports } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
+import { createAccount, login } from '../helpers/accounts';
 import { deviceHeaders } from '../helpers/device';
 import { ORIGIN } from '../helpers/gate';
 import { insertAccount, insertNote } from '../helpers/notes';
@@ -118,16 +119,35 @@ describe('bình luận', () => {
     expect(JSON.stringify(comments)).not.toContain(fan.deviceId);
   });
 
-  it('bình luận được lưu ẩn danh dù gửi as_identity', async () => {
+  it('chưa đăng nhập thì as_identity bị bỏ qua; người định danh mặc định ẩn danh', async () => {
     const { headers, deviceId } = await deviceHeaders();
     const id = await insertNote(deviceId);
-    const c = (await (
-      await comment(id, headers, { body: 'x', as_identity: true })
-    ).json()) as Comment;
-    const row = await env.DB.prepare('SELECT author_account_id FROM comments WHERE id = ?')
-      .bind(c.id)
-      .first<string | null>('author_account_id');
-    expect(row).toBeNull();
+    const acc = await createAccount();
+    const authed = await login(headers, acc.username, acc.password);
+    for (const [h, body] of [
+      [headers, { body: 'x', as_identity: true }],
+      [authed, { body: 'y' }],
+    ] as const) {
+      const c = (await (await comment(id, h, body)).json()) as Comment;
+      expect(c.author).toBeNull();
+      const row = await env.DB.prepare('SELECT * FROM comments WHERE id = ?').bind(c.id).first();
+      expect(row).toMatchObject({ author_account_id: null });
+      expect(JSON.stringify(row)).not.toContain(acc.id);
+    }
+  });
+
+  it('bình luận đăng với tên: trả tên kèm ✓, không kèm biệt danh', async () => {
+    const { headers, deviceId } = await deviceHeaders();
+    const id = await insertNote(deviceId);
+    const acc = await createAccount();
+    const authed = await login(headers, acc.username, acc.password);
+    const res = await comment(id, authed, { body: 'Cảm ơn mọi người', as_identity: true });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({
+      nickname: null,
+      avatar_color: null,
+      author: { display_name: `Tên ${acc.username}`, verified: true },
+    });
   });
 
   it('không trả bình luận bị ẩn; bình luận đăng với tên không kèm biệt danh', async () => {

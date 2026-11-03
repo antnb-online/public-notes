@@ -55,7 +55,7 @@ export const comments = new Hono<AppEnv>()
   .post('/:id/comments', async (c) => {
     const noteId = c.req.param('id');
     const deviceId = c.get('deviceId');
-    const input = await c.req.json<{ body?: unknown }>().catch(() => null);
+    const input = await c.req.json<{ body?: unknown; as_identity?: unknown }>().catch(() => null);
     if (typeof input?.body !== 'string') {
       return c.json(
         { error: { code: 'invalid_request', message: 'Dữ liệu gửi lên không hợp lệ' } },
@@ -77,12 +77,14 @@ export const comments = new Hono<AppEnv>()
     if (access === 'missing') return c.json(NOTE_MISSING, 404);
     if (access !== 'open') return c.json(NOTE_CLOSED, 409);
 
-    // author_account_id luôn NULL tới T22 ("Đăng với tên").
+    // "Đăng với tên" chỉ khi người định danh chủ động chọn; mặc định ẩn danh (D25).
+    const authorId = input.as_identity === true ? (c.get('account')?.id ?? null) : null;
     const id = crypto.randomUUID();
     await c.env.DB.prepare(
-      'INSERT INTO comments (id, note_id, device_id, body, created_at) VALUES (?, ?, ?, ?, ?)',
+      `INSERT INTO comments (id, note_id, device_id, author_account_id, body, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     )
-      .bind(id, noteId, deviceId, body, Date.now())
+      .bind(id, noteId, deviceId, authorId, body, Date.now())
       .run();
     const row = await c.env.DB.prepare(`${SELECT_SQL} WHERE cm.id = ?2`)
       .bind(deviceId, id)
