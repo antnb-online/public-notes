@@ -9,6 +9,7 @@ const TABS = [
   { href: '/admin', label: 'Tổng quan' },
   { href: '/admin/anh', label: 'Ảnh chờ duyệt' },
   { href: '/admin/bao-cao', label: 'Note bị báo cáo' },
+  { href: '/admin/tai-khoan', label: 'Tài khoản' },
 ];
 
 /** Khung trang quản trị: chỉ super admin (server cũng chặn mọi /api/admin/*). */

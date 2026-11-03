@@ -1,5 +1,6 @@
 import { LocationProvider, Route, Router } from 'preact-iso';
 import { useEffect, useState } from 'preact/hooks';
+import { AdminAccounts } from './pages/admin/admin-accounts';
 import { AdminHome } from './pages/admin/admin-home';
 import { AdminImages } from './pages/admin/admin-images';
 import { AdminReports } from './pages/admin/admin-reports';
@@ -32,6 +33,7 @@ export function App() {
         <Route path="/admin" component={AdminHome} />
         <Route path="/admin/anh" component={AdminImages} />
         <Route path="/admin/bao-cao" component={AdminReports} />
+        <Route path="/admin/tai-khoan" component={AdminAccounts} />
         <Route default component={WallPage} />
       </Router>
     </LocationProvider>

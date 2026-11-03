@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { AppEnv } from '../../index';
 import { requireAdmin } from '../../middleware/require-admin';
+import { adminAccounts } from './accounts';
 import { adminImages } from './images';
 import { adminModeration } from './moderation';
 import { REPORT_QUEUE_SQL, adminReports } from './reports';
@@ -21,4 +22,5 @@ export const admin = new Hono<AppEnv>()
   })
   .route('/images', adminImages)
   .route('/reports', adminReports)
+  .route('/accounts', adminAccounts)
   .route('/', adminModeration);

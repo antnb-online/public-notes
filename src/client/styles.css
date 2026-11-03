@@ -497,3 +497,33 @@ button.link {
 .note.removed {
   opacity: 0.7;
 }
+
+.admin-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.admin-form input {
+  display: block;
+  margin-top: 4px;
+  padding: 6px;
+}
+
+.admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.7);
+}
+
+.issued {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff8d6;
+}

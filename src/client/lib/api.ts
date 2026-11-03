@@ -9,6 +9,15 @@ import type {
 } from '../../shared/types';
 
 export type AdminSummary = { pending_images: number; reported_notes: number };
+export type AdminAccount = {
+  id: string;
+  username: string;
+  display_name: string;
+  role: 'identified' | 'super_admin';
+  active: boolean;
+  must_change_password: boolean;
+  created_at: number;
+};
 export type ReportedNote = {
   id: string;
   body: string;
@@ -70,6 +79,18 @@ export const api = {
   adminReports: () => request<{ notes: ReportedNote[] }>('/admin/reports'),
   decideReport: (id: string, restore: boolean) =>
     request<{ ok: true }>(`/admin/reports/${id}/${restore ? 'restore' : 'delete'}`, {
+      method: 'POST',
+    }),
+  adminAccounts: () => request<{ accounts: AdminAccount[] }>('/admin/accounts'),
+  createAccount: (username: string, display_name: string) =>
+    request<{ id: string; username: string; temp_password: string }>(
+      '/admin/accounts',
+      sendJson('POST', { username, display_name }),
+    ),
+  revokeAccount: (id: string) =>
+    request<{ ok: true }>(`/admin/accounts/${id}/revoke`, { method: 'POST' }),
+  resetAccountPassword: (id: string) =>
+    request<{ temp_password: string }>(`/admin/accounts/${id}/reset-password`, {
       method: 'POST',
     }),
   moderate: (path: string) => request<{ ok: true }>(`/admin/${path}`, { method: 'POST' }),

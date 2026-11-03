@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { LocationProvider } from 'preact-iso';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AdminAccounts } from '../../src/client/pages/admin/admin-accounts';
 import { AdminHome } from '../../src/client/pages/admin/admin-home';
 import { AdminImages } from '../../src/client/pages/admin/admin-images';
 import { AdminReports } from '../../src/client/pages/admin/admin-reports';
@@ -122,5 +123,44 @@ describe('AdminReports', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xoá' }));
     expect(screen.getByText('chữ b')).toBeTruthy();
     expect(fetchSpy).not.toHaveBeenCalledWith('/api/admin/reports/b/delete', expect.anything());
+  });
+});
+
+describe('AdminAccounts', () => {
+  it('cấp tài khoản hiện mật khẩu tạm một lần; super admin không có nút thu hồi', async () => {
+    const account = (id: string, role: 'identified' | 'super_admin') => ({
+      id,
+      username: id,
+      display_name: `Tên ${id}`,
+      role,
+      active: true,
+      must_change_password: false,
+      created_at: 1,
+    });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url === '/api/me') return json(200, me('super_admin'));
+      if (url === '/api/admin/accounts' && init?.method === 'POST') {
+        return json(201, { id: 'moi', username: 'moi', temp_password: 'TamThoi123456789' });
+      }
+      return json(200, { accounts: [account('sep', 'super_admin'), account('lan', 'identified')] });
+    });
+    render(
+      <LocationProvider>
+        <AdminAccounts />
+      </LocationProvider>,
+    );
+    await screen.findByText('Tên lan');
+    expect(screen.getAllByRole('button', { name: 'Thu hồi' })).toHaveLength(1);
+
+    fireEvent.input(screen.getByLabelText('Tên đăng nhập'), { target: { value: 'moi' } });
+    fireEvent.input(screen.getByLabelText('Tên hiển thị'), { target: { value: 'Người mới' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cấp tài khoản' }));
+    expect((await screen.findByRole('status')).textContent).toContain('TamThoi123456789');
+    const sent = fetchSpy.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    expect(JSON.parse(String(sent[1]!.body))).toEqual({
+      username: 'moi',
+      display_name: 'Người mới',
+    });
   });
 });
